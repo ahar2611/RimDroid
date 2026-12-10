@@ -46,6 +46,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static final int MOD_FLAG_AUTOSAVE     = 1 << 3;
     private static final int MOD_FLAG_IN_GAME      = 1 << 4;
     private static final int MOD_FLAG_HAPTICS      = 1 << 5;
+    /** Set by mods that pause the game whenever the app leaves the screen, even with background autosave off. */
+    private static final int MOD_FLAG_PAUSE_ON_LEAVE = 1 << 6;
     private static final int ACTION_BACK             = 1;
     private static final int ACTION_TWO_FINGER_PAUSE = 3;
 
@@ -673,7 +675,11 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     @Override protected void onPause() {
         resumed = false;
         int flags = safeModFlags();
-        if (waylithCreated && (flags & MOD_FLAG_AUTOSAVE) != 0 && (flags & MOD_FLAG_IN_GAME) != 0) {
+        // Home, app switcher, screen lock or a full-screen call: let the mod pause (and save, if it autosaves)
+        // before the engine is suspended. Pulling down the notification shade only loses focus and lands
+        // in onWindowFocusChanged, not here. Mods without PAUSE_ON_LEAVE see the same signal as before.
+        boolean inGame = waylithCreated && (flags & MOD_FLAG_IN_GAME) != 0;
+        if (inGame && (flags & (MOD_FLAG_AUTOSAVE | MOD_FLAG_PAUSE_ON_LEAVE)) != 0) {
             try { nativeBeginPauseSave(2500); } catch (UnsatisfiedLinkError ignored) {}
         }
         if (waylithCreated) nativeLifecycle(2);
