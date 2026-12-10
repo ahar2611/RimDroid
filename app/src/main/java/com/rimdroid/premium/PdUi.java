@@ -63,10 +63,33 @@ final class PdUi {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            t.setTypeface(android.graphics.Typeface.create(t.getTypeface(), weight, false));
-        }
+        t.setTypeface(inter(c, weight));
         return t;
+    }
+
+    private static final android.util.SparseArray<android.graphics.Typeface> INTER =
+            new android.util.SparseArray<>();
+
+    /** Inter at the nearest bundled weight. Loads the weight's own file: some phones
+     *  (Samsung with a system font set) swap in their font for Typeface.create(family, weight). */
+    static android.graphics.Typeface inter(Context c, int weight) {
+        int res;
+        if (weight < 350) res = R.font.inter_light;
+        else if (weight < 450) res = R.font.inter_regular;
+        else if (weight < 550) res = R.font.inter_medium;
+        else if (weight < 650) res = R.font.inter_semibold;
+        else if (weight < 750) res = R.font.inter_bold;
+        else res = R.font.inter_extrabold;
+        android.graphics.Typeface tf = INTER.get(res);
+        if (tf == null) {
+            try {
+                tf = c.getResources().getFont(res);
+            } catch (Exception e) {
+                tf = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, weight, false);
+            }
+            INTER.put(res, tf);
+        }
+        return tf;
     }
 
     static TextView oneLine(TextView t) {
