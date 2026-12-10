@@ -344,7 +344,8 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
                         : s.codeEmail() != null ? getString(R.string.pd_w_code_email, s.codeEmail())
                         : getString(R.string.pd_w_code_app));
             } else {
-                waitMeta.setText(sent ? R.string.pd_w_approve_meta : R.string.pd_w_connecting_meta);
+                waitMeta.setText(sent ? R.string.pd_w_approve_meta
+                        : s.slow() ? R.string.pd_w_slow_meta : R.string.pd_w_connecting_meta);
             }
             if (asking && code.getVisibility() != View.VISIBLE) { code.setText(""); code.requestFocus(); }
             code.setVisibility(asking ? View.VISIBLE : View.GONE);

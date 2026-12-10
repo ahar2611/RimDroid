@@ -194,7 +194,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private static final int MAX_AUTH_RESUMES = 6;
     /** Hard limits for the sign-in, so it never spins forever on a bad network or a silent CM:
      *  reaching Steam and getting its answer to the password, and the wait for the approval. */
-    private static final long SIGN_IN_REPLY_MS = 90_000L;
+    private static final long SIGN_IN_REPLY_MS = 60_000L;
+    private static final long SLOW_HINT_MS = 15_000L;
     private static final long APPROVAL_MS = 5 * 60_000L;
     private static final long AUTH_CALL_MS = 30_000L;
     private static final int MAX_CONNECT_FAILURES = 4;
@@ -325,8 +326,20 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         downloadCompleted = true;            // prevent the disconnect handler from reconnecting/retrying
         Thread w = workerThread;
         if (w != null) w.interrupt();        // break the wait for DepotDownloader; closing it stops its threads
-        try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
+        disconnectInBackground();
         done("Download cancelled.");
+    }
+
+    /** disconnect() waits for a lock that a hanging connect() holds (a DNS lookup on a bad
+     *  network can take minutes): never on the caller's thread, which is often the UI's. */
+    private void disconnectInBackground() {
+        SteamClient sc = steamClient;
+        if (sc == null) return;
+        Thread t = new Thread(() -> {
+            try { sc.disconnect(); } catch (Throwable ignored) {}
+        }, "SteamDisconnect");
+        t.setDaemon(true);
+        t.start();
     }
 
     @Override
@@ -376,15 +389,21 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         }
     }
 
-    /** Ends a sign-in that has not got anywhere: no answer to the password within 90 seconds
+    /** Ends a sign-in that has not got anywhere: no answer to the password within a minute
      *  (the network or Steam never replied), or no approval within five minutes. */
     private void startSignInWatchdog() {
         signInStartedAt = System.currentTimeMillis();
+        // Its own thread: connect() itself can hang for minutes in a DNS lookup on a bad network.
         Thread w = new Thread(() -> {
+            boolean hinted = false;
             while (running && !doneEmitted && refreshToken == null) {
                 try { Thread.sleep(1000L); } catch (InterruptedException e) { return; }
                 long now = System.currentTimeMillis();
                 long asked = approvalStartedAt, started = signInStartedAt;
+                if (!hinted && asked == 0 && started != 0 && now - started > SLOW_HINT_MS) {
+                    hinted = true;
+                    progress("Slow connection: still trying to reach Steam...");
+                }
                 String why = null;
                 if (asked != 0 && now - asked > APPROVAL_MS) {
                     why = "auth error: [Expired] the sign-in was not approved in time";
@@ -395,7 +414,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                     Log.w(TAG, "Sign-in watchdog: " + why);
                     done(why);
                     running = false;
-                    try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
+                    disconnectInBackground();
                     return;
                 }
             }
@@ -453,7 +472,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             if (t instanceof java.util.concurrent.TimeoutException) {
                 done("Could not connect to Steam (no reply to the sign-in)");
                 running = false;
-                try { steamClient.disconnect(); } catch (Throwable ignored) {}
+                disconnectInBackground();
                 return;
             }
             // A CancellationException here = the CM connection DROPPED while we waited for the Steam

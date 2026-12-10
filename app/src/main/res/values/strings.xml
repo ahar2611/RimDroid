@@ -731,6 +731,7 @@ In the cloud: %2$s
     <string name="pd_w_approve_meta">A sign-in request is waiting on your phone.</string>
     <string name="pd_w_connecting">Connecting to Steam</string>
     <string name="pd_w_connecting_meta">A sign-in request will come to your Steam app in a moment.</string>
+    <string name="pd_w_slow_meta">Your connection is slow. Still trying.</string>
     <string name="pd_w_code_title">Steam Guard code</string>
     <string name="pd_w_code_app">Enter the code from the Steam app.</string>
     <string name="pd_w_code_email">Enter the code sent to %1$s.</string>

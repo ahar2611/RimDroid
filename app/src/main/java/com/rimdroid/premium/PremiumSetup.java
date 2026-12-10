@@ -62,6 +62,9 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     private PremiumSetup() { }
 
     public Phase phase() { return phase; }
+    /** Reaching Steam is taking long (bad network): the sign-in screen says it is still trying. */
+    public boolean slow() { return slow && phase == Phase.SIGNING_IN; }
+    private volatile boolean slow;
     public int percent() { return percent; }
     /** Estimated time left, or -1 until there is enough progress to tell. */
     public long etaMillis() { return etaMillis; }
@@ -172,6 +175,8 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     @Override
     public void onProgress(String message) {
         // The log stays in logcat: the screen shows only the phase, the percent and the time left.
+        if (message != null && message.startsWith("Slow connection")) { slow = true; notifyView(); }
+        if (message != null && message.startsWith("Connected")) { slow = false; notifyView(); }
         if (phase == Phase.SIGNING_IN && message != null && message.startsWith("Approve")) set(Phase.APPROVE);
         // A dropped connection throws that request away: say "signing in" again until the next
         // request has really gone out, so nobody approves one nothing is listening for.
@@ -295,6 +300,7 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     }
 
     private void set(Phase p) {
+        if (p == Phase.IDLE || p == Phase.FAILED) slow = false;
         phase = p;
         notifyView();
     }
