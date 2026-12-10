@@ -42,7 +42,11 @@ import java.io.File;
 public class PremiumActivity extends AppCompatActivity {
 
     static final String PAGE_HOME = "home", PAGE_COLONIES = "colonies", PAGE_MODS = "mods",
-            PAGE_SETTINGS = "settings";
+            PAGE_SETTINGS = "settings", PAGE_STORE = "store";
+    /** A page to show when Home comes back to the front (the Workshop's "Go to Mods"). */
+    private static String pageOnReturn;
+
+    static void openPageOnReturn(String target) { pageOnReturn = target; }
     private static final String STATE_PAGE = "pd_page";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -83,7 +87,7 @@ public class PremiumActivity extends AppCompatActivity {
         bindPage(R.id.pd_nav_home, PAGE_HOME);
         bindPage(R.id.pd_nav_colonies, PAGE_COLONIES);
         bindPage(R.id.pd_nav_mods, PAGE_MODS);
-        bindNav(R.id.pd_nav_store, "download");
+        bindPage(R.id.pd_nav_store, PAGE_STORE);
         bindPage(R.id.pd_nav_settings, PAGE_SETTINGS);
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -131,6 +135,7 @@ public class PremiumActivity extends AppCompatActivity {
             ui.post(() -> {
                 if (isFinishing()) return;
                 bind(m, hero);
+                if (pageOnReturn != null) { page = pageOnReturn; pageOnReturn = null; }
                 // Pages show what may have changed while away (a new save, a downloaded mod).
                 showPage(page);
                 pushAfterGame();
@@ -156,8 +161,8 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     private void selectNav() {
-        int[] ids = {R.id.pd_nav_home, R.id.pd_nav_colonies, R.id.pd_nav_mods, R.id.pd_nav_settings};
-        String[] pages = {PAGE_HOME, PAGE_COLONIES, PAGE_MODS, PAGE_SETTINGS};
+        int[] ids = {R.id.pd_nav_home, R.id.pd_nav_colonies, R.id.pd_nav_mods, R.id.pd_nav_store, R.id.pd_nav_settings};
+        String[] pages = {PAGE_HOME, PAGE_COLONIES, PAGE_MODS, PAGE_STORE, PAGE_SETTINGS};
         for (int i = 0; i < ids.length; i++) {
             View v = findViewById(ids[i]);
             if (v != null) v.setSelected(pages[i].equals(page));
@@ -175,6 +180,9 @@ public class PremiumActivity extends AppCompatActivity {
             View v = findViewById(id);
             if (v != null) v.setVisibility(homeVis);
         }
+        // "…" holds Developer mode's shortcuts only; without them it would open an empty menu.
+        View more = findViewById(R.id.pd_more);
+        if (more != null) more.setVisibility(SettingsPage.devMode() ? View.VISIBLE : View.GONE);
         View update = findViewById(R.id.pd_update);
         if (update != null && !home) update.setVisibility(View.GONE);
         findViewById(R.id.pd_dim).setVisibility(home ? View.GONE : View.VISIBLE);
@@ -190,6 +198,7 @@ public class PremiumActivity extends AppCompatActivity {
         switch (target) {
             case PAGE_COLONIES: colonies = new ColoniesPage(this); content = colonies.build(); break;
             case PAGE_MODS: mods = new ModsPage(this); content = mods.build(); break;
+            case PAGE_STORE: content = new StorePage(this).build(); break;
             default: content = new SettingsPage(this).build(); break;
         }
         holder.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -218,11 +227,60 @@ public class PremiumActivity extends AppCompatActivity {
         }, "rd-home").start();
     }
 
+    /** The Workshop in the launcher's own frame; {@code url} (may be null) opens one mod's page. */
     void openWorkshop(String url) {
-        Intent i = new Intent(this, LauncherActivity.class)
-                .putExtra(LauncherActivity.EXTRA_OPEN, "workshop")
-                .putExtra(LauncherActivity.EXTRA_URL, url);
+        GameInstance gi = instance();
+        if (gi == null) return;
+        Intent i = new Intent(this, WorkshopActivity.class)
+                .putExtra(WorkshopActivity.EXTRA_INSTANCE, gi.getName());
+        if (url != null) i.putExtra(WorkshopActivity.EXTRA_URL, url);
         startActivity(i);
+    }
+
+    /** Settings > Report a problem: the logs of this game copy, handed to any app the player picks. */
+    void reportProblem() {
+        GameInstance gi = instance();
+        if (gi == null) return;
+        android.content.Context app = getApplicationContext();
+        say(getString(R.string.pd_report_preparing));
+        new Thread(() -> {
+            android.net.Uri uri = null;
+            try {
+                File dir = new File(app.getCacheDir(), "reports");
+                if (dir.isDirectory() || dir.mkdirs()) {
+                    String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.US)
+                            .format(new java.util.Date());
+                    File zip = new File(dir, "rimverse_report_" + stamp + ".zip");
+                    try (java.io.OutputStream out = new java.io.FileOutputStream(zip)) {
+                        com.rimdroid.LogExporter.export(app, gi, out);
+                    }
+                    if (zip.length() > 0) uri = androidx.core.content.FileProvider.getUriForFile(app,
+                            com.rimdroid.BuildConfig.APPLICATION_ID + ".fileprovider", zip);
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("RimDroid/Report", "report failed", t);
+            }
+            android.net.Uri report = uri;
+            ui.post(() -> {
+                if (isFinishing()) return;
+                if (report == null) { say(getString(R.string.pd_report_failed)); return; }
+                String body = "Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                        + "\nAndroid: " + android.os.Build.VERSION.RELEASE
+                        + "\nApp: " + com.rimdroid.BuildConfig.VERSION_NAME
+                        + "\n\nWhat happened:\n";
+                Intent send = new Intent(Intent.ACTION_SEND)
+                        .setType("application/zip")
+                        .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.pd_report_subject))
+                        .putExtra(Intent.EXTRA_TEXT, body)
+                        .putExtra(Intent.EXTRA_STREAM, report)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivity(Intent.createChooser(send, getString(R.string.pd_report_title)));
+                } catch (android.content.ActivityNotFoundException e) {
+                    say(getString(R.string.pd_report_failed));
+                }
+            });
+        }, "rd-report").start();
     }
 
     void openWelcomePreview() {
@@ -290,12 +348,6 @@ public class PremiumActivity extends AppCompatActivity {
             if (cur != null && cur.moveToFirst()) return cur.getString(0);
         } catch (Exception ignored) { }
         return null;
-    }
-
-    private void bindNav(int id, String open) {
-        View v = findViewById(id);
-        if (v == null) return;
-        if (open != null) v.setOnClickListener(x -> openClassic(open));
     }
 
     private void bind(HomeModel m, Bitmap hero) {

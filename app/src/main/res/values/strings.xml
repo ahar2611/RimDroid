@@ -750,4 +750,66 @@ In the cloud: %2$s
     <string name="pd_s_failed_meta">Check your connection and try again.</string>
     <string name="pd_s_retry">Try again</string>
     <string name="pd_s_done">Ready</string>
+    <!-- Store page -->
+    <string name="pd_s_title">Store</string>
+    <string name="pd_s_count">%1$d of %2$d expansions</string>
+    <string name="pd_s_expansions">Expansions</string>
+    <string name="pd_s_mods">Mods</string>
+    <string name="pd_s_installed">Installed</string>
+    <string name="pd_s_get">On Steam</string>
+    <string name="pd_s_royalty">Nobles, titles and psychic powers</string>
+    <string name="pd_s_ideology">Beliefs, rituals and relics</string>
+    <string name="pd_s_biotech">Children, genes and mechanoids</string>
+    <string name="pd_s_anomaly">Dark horrors and the monolith</string>
+    <string name="pd_s_odyssey">Gravships and journeys to new worlds</string>
+    <string name="pd_s_workshop">Steam Workshop</string>
+    <string name="pd_s_workshop_meta">Thousands of mods made by players. Pick the ones you like and they\'re added to your game, switched on and sorted.</string>
+    <string name="pd_s_browse">Browse the Workshop</string>
+    <string name="pd_s_no_browser">No browser to open Steam with</string>
+
+    <!-- Workshop -->
+    <string name="pd_back">Back</string>
+    <string name="pd_w_title">Steam Workshop</string>
+    <string name="pd_w_hint">Tap the download button on a mod to add it</string>
+    <string name="pd_w_add">Add to download</string>
+    <string name="pd_w_on_list">✓ Added</string>
+    <string name="pd_w_download">Download</string>
+    <plurals name="pd_w_download_n">
+        <item quantity="one">Download %d mod</item>
+        <item quantity="other">Download %d mods</item>
+    </plurals>
+    <plurals name="pd_w_confirm">
+        <item quantity="one">Download %d mod?</item>
+        <item quantity="other">Download %d mods?</item>
+    </plurals>
+    <string name="pd_w_and_more">and %d more</string>
+    <string name="pd_w_downloading">Downloading %1$d of %2$d</string>
+    <string name="pd_w_installing">Adding to your game…</string>
+    <string name="pd_w_stop">Stop</string>
+    <plurals name="pd_w_added">
+        <item quantity="one">%d mod added</item>
+        <item quantity="other">%d mods added</item>
+    </plurals>
+    <string name="pd_w_added_on">Switched on and sorted, ready for your next game.</string>
+    <string name="pd_w_added_off">Switch them on in Mods.</string>
+    <string name="pd_w_failed">Couldn\'t get: %1$s. Some mods can only be downloaded with the game on a PC.</string>
+    <string name="pd_w_stopped">Download stopped</string>
+    <string name="pd_w_none">Nothing was downloaded</string>
+    <string name="pd_w_go_mods">Go to Mods</string>
+    <string name="pd_w_keep_browsing">Keep browsing</string>
+    <string name="pd_w_text_larger">Larger text</string>
+    <string name="pd_w_text_smaller">Smaller text</string>
+    <string name="pd_w_front_page">Workshop front page</string>
+    <string name="pd_w_clear">Clear the download list</string>
+    <string name="pd_w_offline">Can\'t reach Steam</string>
+    <string name="pd_w_offline_meta">Check your connection and try again.</string>
+    <string name="pd_w_retry">Try again</string>
+    <string name="pd_w_game_running">The game is open</string>
+    <string name="pd_w_game_running_meta">Close the game first, then download.</string>
+
+    <!-- Report a problem -->
+    <string name="pd_report_preparing">Gathering the game\'s logs…</string>
+    <string name="pd_report_failed">Couldn\'t gather the logs</string>
+    <string name="pd_report_title">Send the report with</string>
+    <string name="pd_report_subject">Rimverse Mobile problem report</string>
 </resources>

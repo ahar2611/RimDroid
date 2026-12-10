@@ -36,6 +36,7 @@ final class Sheet {
     private CharSequence confirm;
     private boolean confirmDanger;
     private Runnable onConfirm;
+    private boolean single;
 
     Sheet(Activity a, CharSequence title) {
         this.a = a;
@@ -56,6 +57,13 @@ final class Sheet {
         confirm = label;
         confirmDanger = isDanger;
         onConfirm = action;
+        return this;
+    }
+
+    /** A notice: one full-width button, no Cancel. */
+    Sheet ok(CharSequence label, Runnable action) {
+        confirm(label, false, action);
+        single = true;
         return this;
     }
 
@@ -127,8 +135,10 @@ final class Sheet {
             LinearLayout bar = new LinearLayout(a);
             bar.setOrientation(LinearLayout.HORIZONTAL);
             bar.setPadding(PdUi.dp(a, 16), PdUi.dp(a, 6), PdUi.dp(a, 16), 0);
-            TextView cancel = PdUi.ghostButton(a, a.getString(android.R.string.cancel), v -> d.dismiss());
-            bar.addView(cancel, new LinearLayout.LayoutParams(0, PdUi.dp(a, 48), 1f));
+            if (!single) {
+                TextView cancel = PdUi.ghostButton(a, a.getString(android.R.string.cancel), v -> d.dismiss());
+                bar.addView(cancel, new LinearLayout.LayoutParams(0, PdUi.dp(a, 48), 1f));
+            }
             TextView go;
             if (confirmDanger) {
                 go = PdUi.ghostButton(a, confirm, null);
@@ -142,7 +152,7 @@ final class Sheet {
                 if (onConfirm != null) onConfirm.run();
             });
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(0, PdUi.dp(a, 48), 1f);
-            glp.setMarginStart(PdUi.dp(a, 10));
+            if (!single) glp.setMarginStart(PdUi.dp(a, 10));
             bar.addView(go, glp);
             card.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         }
