@@ -140,7 +140,9 @@ final class SettingsPage {
         LinearLayout[] steam = new LinearLayout[1];
         steam[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_steam), steamLabel(), v -> {
             if (!SteamAccount.isSignedIn(c)) {
-                host.say(c.getString(R.string.pd_set_steam_later));
+                // Sign in only (the game is already here): it keeps saves in step with Steam Cloud.
+                host.startActivity(new android.content.Intent(host, WelcomeActivity.class)
+                        .putExtra(WelcomeActivity.EXTRA_SIGN_IN, true));
                 return;
             }
             String name = SteamAccount.accountName(c);

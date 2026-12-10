@@ -232,6 +232,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         return this;
     }
 
+    private boolean signInOnly;
+
+    /** Sign in (handing out the session through Listener.onSignedIn), then stop: no download. */
+    public SteamDownloadSpike signInOnly(boolean only) { this.signInOnly = only; return this; }
+
     /** A new sign-in asks Steam for a long-lived token, handed out through Listener.onSignedIn. */
     public SteamDownloadSpike persistentSession(boolean persist) { this.persistentSession = persist; return this; }
 
@@ -447,6 +452,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 if (listener != null) listener.onSessionRejected();
             }
             done("logOn failed: " + r);
+            running = false;
+            return;
+        }
+        if (signInOnly) {
+            done("Signed in.");
             running = false;
             return;
         }

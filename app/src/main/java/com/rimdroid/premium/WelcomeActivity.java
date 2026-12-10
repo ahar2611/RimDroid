@@ -54,6 +54,9 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
      *  installed. A sign-in then installs a second copy; Home keeps playing the current one. */
     public static final String EXTRA_PREVIEW = "preview";
     private boolean preview;
+    /** Settings, "Steam account", with a game already here: sign in only, then straight back. */
+    public static final String EXTRA_SIGN_IN = "sign_in";
+    private boolean signInOnly;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Mode mode = Mode.WELCOME;
@@ -75,6 +78,8 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         setContentView(R.layout.activity_welcome);
         landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         preview = getIntent().getBooleanExtra(EXTRA_PREVIEW, false);
+        signInOnly = getIntent().getBooleanExtra(EXTRA_SIGN_IN, false);
+        if (signInOnly) mode = Mode.FORM;
         immersive();
 
         qrCard = findViewById(R.id.w_qr_card);
@@ -150,9 +155,9 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         PremiumSetup s = PremiumSetup.get();
         if (s.phase() == PremiumSetup.Phase.DONE) { goHome(); return; }
         if (!s.isRunning() && s.phase() != PremiumSetup.Phase.FAILED) {
-            if (!preview && HomeModel.hasGame()) { goHome(); return; }   // a game arrived another way
+            if (!preview && !signInOnly && HomeModel.hasGame()) { goHome(); return; }   // a game arrived another way
             // Signed in already: straight to setup (not in the preview, which is for looking around).
-            SteamAccount account = preview ? null : SteamAccount.load(this);
+            SteamAccount account = preview || signInOnly ? null : SteamAccount.load(this);
             if (account != null) s.startWithSession(this, account);
         }
         s.attach(this);
@@ -191,6 +196,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         }
         if (s.phase() == PremiumSetup.Phase.FAILED) {
             s.reset();
+            if (signInOnly) { show(Mode.FORM); return; }
             SteamAccount account = SteamAccount.load(this);
             if (account != null) s.startWithSession(this, account);
             else show(Mode.FORM);
@@ -205,7 +211,8 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             hideKeyboard();
             formError = null;
             pass.setText("");
-            s.startWithPassword(this, u, p);
+            if (signInOnly) s.startSignInOnly(this, u, p);
+            else s.startWithPassword(this, u, p);
         }
     }
 
@@ -236,6 +243,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
 
     private void goHome() {
         PremiumSetup.get().reset();
+        if (signInOnly) { finish(); return; }   // back to Settings, which now shows the account
         startActivity(new Intent(this, PremiumActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();

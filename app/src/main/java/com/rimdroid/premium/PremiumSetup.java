@@ -88,15 +88,26 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
 
     /** With a password: Steam asks for approval in the Steam app (or a code), then keeps a session. */
     public void startWithPassword(Context context, String user, String password) {
+        signInOnly = false;
         start(context, new SteamDownloadSpike(user, password, 0L, false, SteamDownloadSpike.Version.V1_7, this)
                 .persistentSession(true), Phase.SIGNING_IN);
     }
 
     /** With the stored session: no sign-in step at all. */
     public void startWithSession(Context context, SteamAccount account) {
+        signInOnly = false;
         start(context, new SteamDownloadSpike(null, null, 0L, false, SteamDownloadSpike.Version.V1_7, this)
                 .withSession(account.accountName, account.refreshToken), Phase.DOWNLOADING);
     }
+
+    /** A game is already here: sign in to keep a session (Steam Cloud sync), download nothing. */
+    public void startSignInOnly(Context context, String user, String password) {
+        signInOnly = true;
+        start(context, new SteamDownloadSpike(user, password, 0L, false, SteamDownloadSpike.Version.V1_7, this)
+                .persistentSession(true).signInOnly(true), Phase.SIGNING_IN);
+    }
+
+    private volatile boolean signInOnly;
 
     private synchronized void start(Context context, SteamDownloadSpike dl, Phase first) {
         if (isRunning()) return;
@@ -114,7 +125,7 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
         expansions.clear();
         active = dl.directInstall(true);
         set(first);
-        try {
+        if (!signInOnly) try {
             DownloadKeepAliveService.start(app, "Getting RimWorld ready");
         } catch (RuntimeException e) {
             Log.w(TAG, "keep-alive refused", e);
@@ -160,13 +171,13 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     public void onProgress(String message) {
         // The log stays in logcat: the screen shows only the phase, the percent and the time left.
         if (phase == Phase.SIGNING_IN && message != null && message.startsWith("Approve")) set(Phase.APPROVE);
-        if (message != null && message.startsWith("Logged on")) set(Phase.DOWNLOADING);
+        if (!signInOnly && message != null && message.startsWith("Logged on")) set(Phase.DOWNLOADING);
     }
 
     @Override
     public void onSignedIn(String accountName, String refreshToken) {
         if (app != null) SteamAccount.save(app, accountName, refreshToken);
-        set(Phase.DOWNLOADING);
+        if (!signInOnly) set(Phase.DOWNLOADING);
     }
 
     @Override
@@ -230,6 +241,10 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     public void onDone(String message) {
         active = null;
         if (phase == Phase.INSTALLING) return;   // the installer reports the end
+        if (signInOnly && "Signed in.".equals(message) && app != null && SteamAccount.isSignedIn(app)) {
+            set(Phase.DONE);
+            return;
+        }
         if (app != null) DownloadKeepAliveService.stop(app);
         fail(message);
     }
