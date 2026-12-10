@@ -35,6 +35,7 @@
         android:name=".RimDroidApplication"
         android:appCategory="game"
         android:largeHeap="true"
+        android:resizeableActivity="false"
         android:extractNativeLibs="true"
         android:allowNativeHeapPointerTagging="false"
         android:pageSizeCompat="enabled"

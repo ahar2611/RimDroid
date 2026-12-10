@@ -66,17 +66,40 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
      * a second while the game is in front.
      */
     private boolean textFieldShown;
+    /** When the keyboard was last seen closed while a field kept the cursor (Back closes it), or 0. */
+    private long keyboardClosedAt;
+    /** The last finger down on the game. */
+    private volatile long lastTouchDownMs;
     private final Runnable textFieldWatch = new Runnable() {
         @Override public void run() {
             boolean want = (safeModFlags() & MOD_FLAG_TEXT_FIELD) != 0;
             if (want != textFieldShown && input != null) {
                 textFieldShown = want;
+                keyboardClosedAt = 0;
                 input.setKeyboard(want);
                 if (!want && surface != null) surface.requestFocus();
+            } else if (want && input != null && !imeVisible()) {
+                // Closed with Back while the field kept the cursor: a tap brings it back. The tap
+                // must have settled (0.25 s), so a tap that moves the cursor out doesn't flash it.
+                long now = android.os.SystemClock.uptimeMillis();
+                if (keyboardClosedAt == 0) keyboardClosedAt = now;
+                else if (lastTouchDownMs > keyboardClosedAt && now - lastTouchDownMs > 250) {
+                    keyboardClosedAt = 0;
+                    input.setKeyboard(true);
+                }
+            } else {
+                keyboardClosedAt = 0;
             }
             if (resumed) ui.postDelayed(this, 100);
         }
     };
+
+    /** Whether the soft keyboard is on screen (API 30+; older ones are taken as shown). */
+    private boolean imeVisible() {
+        if (android.os.Build.VERSION.SDK_INT < 30) return true;
+        android.view.WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+        return wi == null || wi.isVisible(android.view.WindowInsets.Type.ime());
+    }
 
     private long lastBackHandledMs;
     private android.window.OnBackInvokedCallback backInvokedCallback;
@@ -342,6 +365,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             // so the same tap could never close it (player report, 2026-11-12). A tap on the strip
             // itself closes it.
             int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) lastTouchDownMs = android.os.SystemClock.uptimeMillis();
             if (action == android.view.MotionEvent.ACTION_DOWN && logStrip != null && e.getX() < 60 && e.getY() < 60)
                 v.postDelayed(showLogStrip, 2000);
             else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL
@@ -446,6 +470,11 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             android.system.Os.setenv("XDG_CONFIG_HOME", gamePath, true);
             android.system.Os.setenv("XDG_DATA_HOME", gamePath, true);
             android.system.Os.setenv("TMPDIR", getCacheDir().getCanonicalPath(), true);
+            // The runtime leaves two clr-debug-pipe-* files per start in TMPDIR and never removes
+            // them (218 after a few weeks). None belongs to a running game yet: clear them.
+            File[] pipes = getCacheDir().listFiles((d, n) -> n.startsWith("clr-debug-pipe-"));
+            if (pipes != null) for (File p : pipes) //noinspection ResultOfMethodCallIgnored
+                p.delete();
             // .NET's write-xor-execute maps JIT code twice (memfd + two mappings). Some older vendor
             // kernels refuse that and coreclr_initialize fails with 0x8007054F (report 1958, Xiaomi,
             // Android 13). W^X is a hardening feature the game gains nothing from; startup is a bit
@@ -706,7 +735,12 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         resumed = false;
         int flags = safeModFlags();
         if (waylithCreated && (flags & MOD_FLAG_AUTOSAVE) != 0 && (flags & MOD_FLAG_IN_GAME) != 0) {
+            // A pop-up or split-screen window that lost focus runs no frames, so the save would wait
+            // out its time and only happen on return. Let it run for the save, then unfocus again.
+            boolean unfocused = !hasWindowFocus();
+            if (unfocused) nativeFocus(true);
             try { nativeBeginPauseSave(2500); } catch (UnsatisfiedLinkError ignored) {}
+            if (unfocused) nativeFocus(false);
         }
         if (waylithCreated) nativeLifecycle(2);
         super.onPause();
