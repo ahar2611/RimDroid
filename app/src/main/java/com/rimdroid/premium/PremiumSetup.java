@@ -125,8 +125,10 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
         expansions.clear();
         active = dl.directInstall(true);
         set(first);
-        if (!signInOnly) try {
-            DownloadKeepAliveService.start(app, "Getting RimWorld ready");
+        // Also while only signing in: approving means switching to the Steam app, and in the
+        // background, without this, the connection drops and Steam asks for approval again.
+        try {
+            DownloadKeepAliveService.start(app, signInOnly ? "Signing in to Steam" : "Getting RimWorld ready");
         } catch (RuntimeException e) {
             Log.w(TAG, "keep-alive refused", e);
         }
@@ -242,6 +244,7 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
         active = null;
         if (phase == Phase.INSTALLING) return;   // the installer reports the end
         if (signInOnly && "Signed in.".equals(message) && app != null && SteamAccount.isSignedIn(app)) {
+            DownloadKeepAliveService.stop(app);
             set(Phase.DONE);
             return;
         }
