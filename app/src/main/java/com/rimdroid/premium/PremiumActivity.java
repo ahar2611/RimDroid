@@ -70,6 +70,7 @@ public class PremiumActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_premium);
+        PdUi.shadeShortPortrait(this);
         immersive();
         // The classic launcher's "What's new" popup describes classic screens; it must never come
         // up on top of a classic screen opened from here (Developer mode, Store).

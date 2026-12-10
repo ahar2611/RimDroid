@@ -590,6 +590,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
         long batchId = 0;
         int ok = 0, failed = 0;
+        java.util.List<String> deleted = new java.util.ArrayList<>();
         try {
             java.util.List<String> names = new java.util.ArrayList<>();
             for (File f : picked) names.add(cloudPrefix + f.getName());
@@ -602,6 +603,38 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     .get(60, TimeUnit.SECONDS)
                     .getBatchID();
             Log.i(TAG, "upload batch id=" + batchId);
+
+            // Naming a file in the batch's delete list only announces it: the delete itself is its
+            // own call (what Steam's client sends), tied to this batch. Without it the file stays.
+            if (!toDelete.isEmpty()) {
+                in.dragonbra.javasteam.rpc.service.Cloud svc = steamClient
+                        .getHandler(in.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages.class)
+                        .createService(in.dragonbra.javasteam.rpc.service.Cloud.class);
+                for (String p : toDelete) {
+                    EResult res;
+                    try {
+                        res = svc.clientDeleteFile(in.dragonbra.javasteam.protobufs.steamclient.SteammessagesCloudSteamclient
+                                        .CCloud_ClientDeleteFile_Request.newBuilder()
+                                        .setAppid(appId)
+                                        .setFilename(p)
+                                        .setIsExplicitDelete(true)
+                                        .setUploadBatchId(batchId)
+                                        .build())
+                                .toFuture().get(60, TimeUnit.SECONDS).getResult();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "delete failed for " + baseName(p) + ": " + redact(t));
+                        res = null;
+                    }
+                    // Already gone counts as done.
+                    if (res == EResult.OK || res == EResult.FileNotFound) {
+                        deleted.add(p);
+                        Log.i(TAG, "deleted from the cloud: " + baseName(p));
+                    } else {
+                        batchFailed = true;
+                        Log.w(TAG, "cloud refused the delete of " + baseName(p) + ": " + res);
+                    }
+                }
+            }
 
             for (File f : picked) {
                 if (!running) break;
@@ -661,12 +694,12 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 try { cloud.completeAppUploadBatch(appId, batchId, EResult.OK, ioScope()).get(60, TimeUnit.SECONDS); }
                 catch (Throwable t) { batchFailed = true; Log.w(TAG, "completeAppUploadBatch: " + redact(t)); }
             }
-            // Deletions went out with the batch; drop them from the record so we don't try again.
-            if (batchId != 0) for (String p : toDelete) state.forget(baseName(p));
+            // Deleted ones leave the record, so nothing tries again; a refused one stays on it.
+            for (String p : deleted) state.forget(baseName(p));
             state.save();
             enumerationCompleted = true;
             done("Send complete: " + ok + " uploaded"
-                    + (toDelete.isEmpty() ? "" : (", " + toDelete.size() + " removed from the cloud"))
+                    + (toDelete.isEmpty() ? "" : (", " + deleted.size() + " of " + toDelete.size() + " removed from the cloud"))
                     + (failed > 0 ? (", " + failed + " failed") : "") + "."
                     + (ok > 0 ? " Your PC will pick them up next time Steam syncs RimWorld." : ""));
             running = false;

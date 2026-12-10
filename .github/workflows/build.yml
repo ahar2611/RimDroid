@@ -107,7 +107,7 @@ jobs:
           test -f "$SRC/Assemblies/RimWorldMobileUI.dll"
           rm -rf "$DEST"
           mkdir -p "$DEST"
-          for d in About Assemblies Defs Languages Textures Sounds Patches; do
+          for d in About Assemblies Defs Languages Textures Sounds Patches Fonts; do
             [ -d "$SRC/$d" ] && cp -R "$SRC/$d" "$DEST/"
           done
           [ -f "$SRC/LoadFolders.xml" ] && cp "$SRC/LoadFolders.xml" "$DEST/"

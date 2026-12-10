@@ -49,7 +49,7 @@ public final class BundledMobileUiMod {
     private static final String STAMP = ".rimdroid-bundle";
     /** The folders a bundle owns; cleared before an update so files the mod dropped go too. */
     private static final String[] BUNDLE_FOLDERS = {
-            "About", "Assemblies", "Defs", "Languages", "Textures", "Sounds", "Patches" };
+            "About", "Assemblies", "Defs", "Languages", "Textures", "Sounds", "Patches", "Fonts" };
 
     private BundledMobileUiMod() { }
 

@@ -102,6 +102,25 @@ final class PdUi {
      *  card, sheet and the rail. Small labels (badges, chips, switches) are fully round. */
     static final float BUTTON_RADIUS = 16, CARD_RADIUS = 22;
 
+    /**
+     * A short phone held upright puts the title right on the planet's bright edge. There, a shade
+     * rises from the bottom behind the text (above the art's own scrim, under everything else).
+     * Taller screens keep the art as it is.
+     */
+    static void shadeShortPortrait(android.app.Activity a) {
+        android.content.res.Configuration cfg = a.getResources().getConfiguration();
+        if (!portrait(a) || cfg.screenHeightDp >= 800) return;
+        android.widget.FrameLayout root = a.findViewById(R.id.pd_root);
+        View hero = a.findViewById(R.id.pd_hero);
+        if (root == null || hero == null) return;
+        View shade = new View(a);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x000D0C0B, 0xB80D0C0B, 0xF20D0C0B}));
+        shade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int at = Math.min(root.indexOfChild(hero) + 2, root.getChildCount());   // just above the scrim
+        root.addView(shade, at, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 500), Gravity.BOTTOM));
+    }
+
     static GradientDrawable rounded(int fill, int stroke, Context c, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);

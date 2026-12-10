@@ -74,8 +74,10 @@ final class StorePage {
         sv.setFadingEdgeLength(PdUi.dp(c, 28));
         sv.addView(group);
         left.addView(sv, new LinearLayout.LayoutParams(-1, port ? -2 : 0, port ? 0f : 1f));
+        // A small phone on its side: the expansions get most of the width, so names stay whole.
+        boolean small = c.getResources().getConfiguration().screenWidthDp < 720;
         main.addView(left, port ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(0, -1, 1.25f));
+                : new LinearLayout.LayoutParams(0, -1, small ? 1.6f : 1.25f));
 
         // The Workshop: a few words on top, the button at the bottom.
         int h = c.getResources().getDimensionPixelSize(R.dimen.pd_play_height);
@@ -104,7 +106,7 @@ final class StorePage {
             right.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
             right.addView(browse, new LinearLayout.LayoutParams(-1, h));
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, -1, 1f);
-            rlp.setMarginStart(PdUi.dp(c, 40));
+            rlp.setMarginStart(PdUi.dp(c, small ? 20 : 40));
             main.addView(right, rlp);
         }
         return root;
@@ -116,7 +118,10 @@ final class StorePage {
             end = PdUi.badge(c, c.getString(R.string.pd_s_installed), OWNED);
         } else {
             TextView get = PdUi.ghostButton(c, c.getString(R.string.pd_s_get), v -> openStore(appId));
-            get.setMinHeight(PdUi.dp(c, 44));
+            // A small button inside the row: the row's name keeps the room.
+            get.setTextSize(13);
+            get.setPadding(PdUi.dp(c, 12), 0, PdUi.dp(c, 12), 0);
+            get.setMinHeight(PdUi.dp(c, 40));
             end = get;
         }
         LinearLayout row = PdUi.row(c, name, about, end);

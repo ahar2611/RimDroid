@@ -649,7 +649,7 @@ In the cloud: %2$s
     <string name="pd_c_delete_here">Only on this phone</string>
     <string name="pd_c_delete_everywhere">Delete everywhere</string>
     <string name="pd_c_deleted_everywhere">Deleted here and from Steam Cloud</string>
-    <string name="pd_c_cloud_delete_failed">Moved to Backups. Steam Cloud didn\'t answer, so it may come back.</string>
+    <string name="pd_c_cloud_delete_failed">Moved to Backups. It couldn\'t be removed from Steam Cloud, so it may come back.</string>
     <string name="pd_c_backed_up">Backed up</string>
     <string name="pd_c_no_backups">No backups yet</string>
     <string name="pd_c_restored">Restored as %1$s</string>
