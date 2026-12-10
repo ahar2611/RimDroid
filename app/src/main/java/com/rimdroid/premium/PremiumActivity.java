@@ -133,6 +133,7 @@ public class PremiumActivity extends AppCompatActivity {
                 bind(m, hero);
                 // Pages show what may have changed while away (a new save, a downloaded mod).
                 showPage(page);
+                pushAfterGame();
             });
         }, "rd-home").start();
     }
@@ -471,7 +472,16 @@ public class PremiumActivity extends AppCompatActivity {
             return;
         }
         launching = true;
+        boolean cloud = CloudSync.enabled(this);
+        if (cloud) say(getString(R.string.pd_cloud_pulling));
         new Thread(() -> {
+            if (cloud) {
+                // The newest saves from the PC first; without an answer in time, play what is here.
+                CloudSync.Result r = CloudSync.pull(getApplicationContext(), gi, 20_000);
+                if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected)));
+                LauncherPreferences.requireSingleton().getSharedPrefs().edit()
+                        .putString(KEY_PUSH_PENDING, gi.getName()).apply();
+            }
             SafeStart.settle(getApplicationContext(), gameDir);
             BundledMobileUiMod.sync(getApplicationContext(), gameDir);
             LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
@@ -481,6 +491,28 @@ public class PremiumActivity extends AppCompatActivity {
                 overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             });
         }, "rd-play").start();
+    }
+
+    /** The instance whose saves go up to Steam Cloud once its game has closed. */
+    private static final String KEY_PUSH_PENDING = "pd_cloud_push_pending";
+
+    /** After a game: send its newer saves up, quietly, once the game has really closed. */
+    private void pushAfterGame() {
+        android.content.SharedPreferences sp = LauncherPreferences.requireSingleton().getSharedPrefs();
+        String name = sp.getString(KEY_PUSH_PENDING, null);
+        if (name == null || InstanceShortcuts.isGameRunning(this)) return;
+        sp.edit().remove(KEY_PUSH_PENDING).apply();
+        GameInstance gi = model == null ? null : model.instance;
+        if (gi == null || !name.equals(gi.getName())) return;
+        new Thread(() -> {
+            CloudSync.Result r = CloudSync.push(getApplicationContext(), gi, 90_000);
+            ui.post(() -> {
+                if (isFinishing()) return;
+                if (r.rejected) say(getString(R.string.pd_cloud_rejected));
+                else if (r.moved > 0) say(getResources().getQuantityString(R.plurals.pd_cloud_pushed, r.moved, r.moved));
+                if (PAGE_COLONIES.equals(page)) showPage(page);   // the "synced" time moved on
+            });
+        }, "rd-cloud-push").start();
     }
 
     void openClassic(String screen) {

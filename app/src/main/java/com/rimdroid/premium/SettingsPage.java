@@ -153,6 +153,12 @@ final class SettingsPage {
                     .show();
         });
         PdUi.addRow(g, steam[0]);
+        // Before Play the cloud's newer saves come down; after the game this phone's go up.
+        MaterialSwitch cloud = PdUi.toggle(c, CloudSync.switchedOn());
+        cloud.setOnCheckedChangeListener((b, on) -> CloudSync.setSwitchedOn(on));
+        LinearLayout cr = PdUi.row(c, c.getString(R.string.pd_set_cloud_sync), null, cloud);
+        cr.setOnClickListener(v -> cloud.toggle());
+        PdUi.addRow(g, cr);
         addSection(col, R.string.pd_set_account, g);
     }
 

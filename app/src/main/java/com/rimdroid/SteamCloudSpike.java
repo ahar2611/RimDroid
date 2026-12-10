@@ -98,6 +98,9 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     private volatile String accountName;
     private volatile String refreshToken;
 
+    private boolean sessionProvided;   // started from a stored token: a refusal means "sign in again"
+    private boolean autoSync;          // push without questions: newer-here only, never delete
+
     private volatile boolean running;
     private volatile boolean cancelled;
     private volatile boolean doneEmitted;
@@ -142,6 +145,20 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                                           SteamDownloadSpike.Listener l) {
         return new SteamCloudSpike(user, pass, appId, instanceName, false, true, null, l);
     }
+
+    /** Log on with a stored session (premium launcher) instead of a password: no approval needed. */
+    public SteamCloudSpike withSession(String account, String token) {
+        this.accountName = account;
+        this.refreshToken = token;
+        this.sessionProvided = token != null;
+        return this;
+    }
+
+    /**
+     * Push mode for automatic sync: send only saves that are newer here than in the cloud (or not in
+     * the cloud at all), ask nothing, and delete nothing from the cloud.
+     */
+    public SteamCloudSpike autoSync(boolean on) { this.autoSync = on; return this; }
 
     private void progress(String m) {
         Log.i(TAG, m);
@@ -238,6 +255,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         lod.setUsername(accountName);
         lod.setAccessToken(refreshToken);
         lod.setLoginID(151);   // distinct from the downloader's 149 so the two can't collide
+        // A stored long-lived session must survive this log-off, or the next sync is refused.
+        lod.setShouldRememberPassword(sessionProvided);
         progress("Logging in...");
         steamUser.logOn(lod);
     }
@@ -259,7 +278,13 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            EResult r = cb.getResult();
+            if (sessionProvided && (r == EResult.AccessDenied || r == EResult.InvalidPassword
+                    || r == EResult.Expired || r == EResult.InvalidSignature || r == EResult.Revoked)) {
+                if (listener != null) listener.onSessionRejected();
+            }
+            enumerationCompleted = true;   // a refused session must not reconnect and retry
+            done("logOn failed: " + r);
             running = false;
             return;
         }
@@ -436,9 +461,20 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         java.util.Set<String> localNames = new java.util.HashSet<>();
         for (File f : orEmpty(saveDir.listFiles((d, n) -> n.endsWith(".rws")))) localNames.add(f.getName());
         java.util.List<String> toDelete = new java.util.ArrayList<>();
-        for (String known : state.knownNames())
-            if (!localNames.contains(known) && alreadyInCloud.containsKey(known))
-                toDelete.add(cloudPrefix + known);
+        if (!autoSync) {
+            for (String known : state.knownNames())
+                if (!localNames.contains(known) && alreadyInCloud.containsKey(known))
+                    toDelete.add(cloudPrefix + known);
+        } else {
+            // Automatic: only what is newer here goes up. A cloud copy at least as new stays as it is
+            // (the next pull brings it down instead), and nothing is ever deleted from the cloud.
+            java.util.List<File> newer = new java.util.ArrayList<>();
+            for (File f : picked) {
+                CloudFile cf = alreadyInCloud.get(f.getName());
+                if (cf == null || f.lastModified() > cf.timestampMs + 2000L) newer.add(f);
+            }
+            picked = newer;
+        }
 
         if (picked.isEmpty() && toDelete.isEmpty()) {
             enumerationCompleted = true;
@@ -459,7 +495,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             CloudFile cf = alreadyInCloud.get(f.getName());
             if (cf != null) clashes.add(cf);
         }
-        if (!clashes.isEmpty() && listener instanceof CloudListener) {
+        if (!clashes.isEmpty() && !autoSync && listener instanceof CloudListener) {
             int answer;
             try {
                 answer = ((CloudListener) listener).resolvePushConflicts(clashes).get(10, TimeUnit.MINUTES);

@@ -117,7 +117,14 @@ final class ColoniesPage {
     private void fill(List<SaveFiles.Save> saves) {
         if (host.isFinishing()) return;
         list.removeAllViews();
-        count.setText(saves.isEmpty() ? "" : c.getResources().getQuantityString(R.plurals.pd_c_count, saves.size(), saves.size()));
+        String n = saves.isEmpty() ? "" : c.getResources().getQuantityString(R.plurals.pd_c_count, saves.size(), saves.size());
+        // Steam Cloud runs by itself; the only sign of it is when it last caught up.
+        long synced = SteamAccount.isSignedIn(c) && CloudSync.switchedOn() ? CloudSync.lastSync(host.instance()) : 0;
+        if (synced > 0) {
+            String when = HomeModel.ago(synced, System.currentTimeMillis()).toLowerCase(java.util.Locale.ROOT);
+            n = n.isEmpty() ? c.getString(R.string.pd_c_synced, when) : n + "  ·  " + c.getString(R.string.pd_c_synced, when);
+        }
+        count.setText(n);
         empty.setVisibility(saves.isEmpty() ? View.VISIBLE : View.GONE);
         boolean port = PdUi.portrait(c);
         long now = System.currentTimeMillis();
