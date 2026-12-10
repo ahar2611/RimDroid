@@ -30,6 +30,8 @@ final class PdUi {
     static final int AMBER = 0xFFEDB24C;
     static final int AMBER_TEXT = 0xFFF2C46A;
     static final int ON_AMBER = 0xFF1D1406;
+    /** Text on the primary (cream) button. */
+    static final int ON_PRIMARY = 0xFF15120E;
     static final int OK = 0xFF8FD28A;
     static final int INFO = 0xFF7CC4E8;
     static final int WARN = 0xFFE8A07A;
@@ -106,7 +108,7 @@ final class PdUi {
 
     /** The one amber action of a page. */
     static TextView primaryButton(Context c, CharSequence label, View.OnClickListener onClick) {
-        TextView b = text(c, label, 16, 700, ON_AMBER);
+        TextView b = text(c, label, 16, 700, ON_PRIMARY);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(c, 22), 0, dp(c, 22), 0);
         b.setBackground(c.getDrawable(R.drawable.pd_play));

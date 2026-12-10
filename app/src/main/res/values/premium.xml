@@ -13,6 +13,9 @@
     <color name="pd_amber_solid">#EDB24C</color>
     <color name="pd_amber">#F2C46A</color>
     <color name="pd_on_amber">#1D1406</color>
+    <!-- The main action (Play and every primary button): cream with near-black text (Arsen, Dec 10). -->
+    <color name="pd_primary">#F3EFE6</color>
+    <color name="pd_on_primary">#15120E</color>
     <color name="pd_rail_active">#F4F1EA</color>
     <color name="pd_on_rail_active">#15130F</color>
     <color name="pd_ok">#8FD28A</color>
@@ -71,7 +74,7 @@
     <style name="PdText.Play">
         <item name="android:textSize">20sp</item>
         <item name="android:textFontWeight">700</item>
-        <item name="android:textColor">@color/pd_on_amber</item>
+        <item name="android:textColor">@color/pd_on_primary</item>
     </style>
     <style name="PdText.Button">
         <item name="android:textSize">15sp</item>

@@ -93,7 +93,7 @@
                 android:orientation="horizontal" android:gravity="center" android:background="@drawable/pd_play" android:elevation="10dp"
                 android:clickable="true" android:focusable="true">
                 <ImageView android:id="@+id/w_primary_icon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_steam"
-                    android:tint="@color/pd_on_amber" android:importantForAccessibility="no" />
+                    android:tint="@color/pd_on_primary" android:importantForAccessibility="no" />
                 <TextView android:id="@+id/w_primary_text" style="@style/PdText.Play" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginStart="10dp" android:text="@string/pd_w_continue" android:textSize="18sp" />
             </LinearLayout>
