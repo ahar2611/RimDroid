@@ -165,6 +165,22 @@ final class SaveFiles {
         }
     }
 
+    /**
+     * Whether the backups already hold this exact version of a save (same name, same content), so
+     * a sync doesn't keep the same 20 MB twice. {@code sha} is the save's SHA-1, or null to skip.
+     */
+    static boolean hasCopy(GameInstance gi, File save, String sha) {
+        if (sha == null) return false;
+        String n = save.getName();
+        String base = n.endsWith(".rws") ? n.substring(0, n.length() - 4) : n;
+        File[] fs = backupsDir(gi).listFiles((d, f) -> f.startsWith(base + " · ") && f.endsWith(".rws"));
+        if (fs == null) return false;
+        long len = save.length();
+        for (File f : fs)
+            if (f.length() == len && sha.equalsIgnoreCase(com.rimdroid.SteamCloudSpike.sha1Hex(f))) return true;
+        return false;
+    }
+
     /** "phone" or "Steam Cloud" for a copy that {@link #keepCopy} made, else null. */
     static String keptFrom(File backup) {
         String n = backup.getName();

@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * safe here, and nothing is deleted from the cloud. Every call blocks, so run it off the main
  * thread. Never throws.
  */
-final class CloudSync {
+public final class CloudSync {
     private static final String TAG = "RimDroid/CloudSync";
     private static final int APP_ID = SteamDownloadSpike.RIMWORLD_APP_ID;
     static final String KEY_ON = "pd_cloud_sync";
@@ -58,6 +58,20 @@ final class CloudSync {
         }
     }
 
+    /** Signed in with sync switched on: what the game's main menu is told (it can't reach Steam itself). */
+    public static boolean isOn(Context c) {
+        try {
+            // Also called from the game's own process, where the launcher's prefs object may not
+            // exist yet: read the same file directly.
+            LauncherPreferences lp = LauncherPreferences.getSingleton();
+            SharedPreferences sp = lp != null ? lp.getSharedPrefs()
+                    : c.getSharedPreferences(com.rimdroid.C.shprefs.NAME, Context.MODE_PRIVATE);
+            return SteamAccount.isSignedIn(c) && sp.getBoolean(KEY_ON, true);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     static boolean switchedOn() {
         return LauncherPreferences.requireSingleton().getSharedPrefs().getBoolean(KEY_ON, true);
     }
@@ -75,8 +89,11 @@ final class CloudSync {
         return LauncherPreferences.requireSingleton().getSharedPrefs();
     }
 
-    /** Bring the cloud's newer saves down. Gives up (keeping everything as it was) after the timeout. */
-    static Result pull(Context context, GameInstance gi, long timeoutMs) {
+    /**
+     * Bring the cloud's newer saves down. Gives up (keeping everything as it was) once nothing has
+     * moved for {@code idleMs}, or after {@code maxMs} in all.
+     */
+    static Result pull(Context context, GameInstance gi, long idleMs, long maxMs) {
         Result r = new Result();
         try {
             if (gi == null || !enabled(context)) return r;
@@ -86,17 +103,25 @@ final class CloudSync {
             File temp = new File(context.getCacheDir(), "cloud_sync/" + gi.getName());
             AtomicBoolean rejected = new AtomicBoolean();
             AtomicBoolean ok = new AtomicBoolean();
+            java.util.List<String> same = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
             SteamCloudSpike spike = SteamCloudSpike.forPull(null, null, APP_ID, temp, saves,
-                    listener(rejected, ok, null, "Downloaded")).withSession(acc.accountName, acc.refreshToken);
-            run(spike, timeoutMs);
+                    listener(rejected, ok, null, "Downloaded", same)).withSession(acc.accountName, acc.refreshToken);
+            run(spike, idleMs, maxMs);
             if (rejected.get()) return rejected(context, r);
             if (!ok.get()) return r;
 
+            CloudSyncState state = CloudSyncState.load(gi.getName());
+            // Saves that already match the cloud: both sides agree on them now.
+            for (String name : same) {
+                File here = new File(saves, name);
+                if (here.isFile()) remember(state, here);
+            }
             File[] got = temp.listFiles();
             if (got != null && got.length > 0) {
                 if (!saves.isDirectory() && !saves.mkdirs()) return r;
-                CloudSyncState state = CloudSyncState.load(gi.getName());
-                // Only files whose content differs from the one here were downloaded.
+                // Only files whose content differs from the one here were downloaded. A version is
+                // kept in Backups only when it exists nowhere else: if one side still holds what both
+                // agreed on at the last sync, only the other side has moved on (ordinary play).
                 for (File f : got) {
                     File dest = new File(saves, f.getName());
                     if (!dest.exists()) {
@@ -104,24 +129,45 @@ final class CloudSync {
                         else r.unsafe = true;
                     } else if (f.lastModified() > dest.lastModified() + 2000L) {
                         // The cloud's is newer: this phone's version is kept first, then replaced.
-                        if (SaveFiles.keepCopy(gi, dest, dest.getName(), SaveFiles.FROM_PHONE) != null && move(f, dest)) {
+                        String mine = SteamCloudSpike.sha1Hex(dest);
+                        boolean safe;
+                        if (mine != null && state.matches(dest.getName(), mine)) {
+                            // Played on only elsewhere since: this version came from (or went to) the
+                            // cloud. An ordinary backup is enough (the newest 5 are kept).
+                            safe = SaveFiles.backUp(gi, dest) != null;
+                        } else if (SaveFiles.hasCopy(gi, dest, mine)) {
+                            safe = true;
+                        } else {
+                            safe = SaveFiles.keepCopy(gi, dest, dest.getName(), SaveFiles.FROM_PHONE) != null;
+                            if (safe) r.kept++;
+                        }
+                        if (safe && move(f, dest)) {
                             r.moved++;
-                            r.kept++;
                             remember(state, dest);
                         } else {
                             r.unsafe = true;
                         }
                     } else {
                         // This phone's is newer and will be sent up, replacing the cloud's: keep the
-                        // cloud's version here first. If that fails, nothing may be sent.
-                        if (SaveFiles.keepCopy(gi, f, f.getName(), SaveFiles.FROM_CLOUD) != null) r.kept++;
-                        else r.unsafe = true;
+                        // cloud's version here first, unless it is the one this phone last synced
+                        // (then this phone simply played on) or a copy of it is already kept.
+                        // If keeping fails, nothing may be sent.
+                        String theirs = SteamCloudSpike.sha1Hex(f);
+                        if (theirs != null && state.matches(f.getName(), theirs)) {
+                            Log.i(TAG, "pull: " + f.getName() + " moved on only here; no copy needed");
+                        } else if (SaveFiles.hasCopy(gi, f, theirs)) {
+                            Log.i(TAG, "pull: " + f.getName() + " cloud version already kept");
+                        } else if (SaveFiles.keepCopy(gi, f, f.getName(), SaveFiles.FROM_CLOUD) != null) {
+                            r.kept++;
+                        } else {
+                            r.unsafe = true;
+                        }
                     }
                     //noinspection ResultOfMethodCallIgnored
                     f.delete();
                 }
-                state.save();
             }
+            state.save();
             r.ran = true;
             stamp(gi);
             Log.i(TAG, "pull: " + r.moved + " save(s) from the cloud into " + gi.getName());
@@ -135,10 +181,10 @@ final class CloudSync {
      * After a game: first the pull (so every cloud version that would be replaced is kept here),
      * then this phone's newer saves go up. Nothing is sent unless the pull went through cleanly.
      */
-    static Result sync(Context context, GameInstance gi, long timeoutMs) {
-        Result in = pull(context, gi, timeoutMs / 2);
+    static Result sync(Context context, GameInstance gi, long idleMs, long maxMs) {
+        Result in = pull(context, gi, idleMs, maxMs);
         if (in.rejected || !in.ran || in.unsafe) return in;
-        Result out = push(context, gi, timeoutMs / 2);
+        Result out = push(context, gi, idleMs, maxMs);
         out.kept += in.kept;
         return out;
     }
@@ -149,7 +195,7 @@ final class CloudSync {
     }
 
     /** Send this phone's newer saves up. Only through {@link #sync}, which keeps the cloud's first. */
-    private static Result push(Context context, GameInstance gi, long timeoutMs) {
+    private static Result push(Context context, GameInstance gi, long idleMs, long maxMs) {
         Result r = new Result();
         try {
             if (gi == null || !enabled(context)) return r;
@@ -160,9 +206,9 @@ final class CloudSync {
             AtomicBoolean ok = new AtomicBoolean();
             AtomicInteger sent = new AtomicInteger();
             SteamCloudSpike spike = SteamCloudSpike.forPush(null, null, APP_ID, gi.getName(),
-                    listener(rejected, ok, sent, "Sent: ")).withSession(acc.accountName, acc.refreshToken)
+                    listener(rejected, ok, sent, "Sent: ", null)).withSession(acc.accountName, acc.refreshToken)
                     .autoSync(true);
-            run(spike, timeoutMs);
+            run(spike, idleMs, maxMs);
             if (rejected.get()) return rejected(context, r);
             if (!ok.get()) return r;
             r.moved = sent.get();
@@ -193,7 +239,8 @@ final class CloudSync {
     }
 
     private static SteamCloudSpike.CloudListener listener(AtomicBoolean rejected, AtomicBoolean ok,
-                                                          AtomicInteger count, String countPrefix) {
+                                                          AtomicInteger count, String countPrefix,
+                                                          java.util.List<String> unchanged) {
         return new SteamCloudSpike.CloudListener() {
             @Override public void onFileList(java.util.List<SteamCloudSpike.CloudFile> files) { }
             @Override public java.util.concurrent.CompletableFuture<String> requestSteamGuardCode(boolean previousWrong, String email) {
@@ -202,23 +249,37 @@ final class CloudSync {
             }
             @Override public void onProgress(String message) {
                 if (count != null && message != null && message.startsWith(countPrefix)) count.incrementAndGet();
+                if (unchanged != null && message != null && message.startsWith(UNCHANGED))
+                    unchanged.add(message.substring(UNCHANGED.length()));
             }
             @Override public void onSessionRejected() { rejected.set(true); }
             @Override public void onDone(String message) { ok.set(finished(message)); }
         };
     }
 
-    /** Runs the job on its own thread and waits for it, cancelling it at the timeout. */
-    private static void run(SteamCloudSpike spike, long timeoutMs) throws InterruptedException {
+    /** SteamCloudSpike's note for a save that already matches the cloud (not downloaded). */
+    private static final String UNCHANGED = "Unchanged, skipping: ";
+
+    /**
+     * Runs the job on its own thread and waits for it while it keeps moving: it is cancelled once
+     * nothing has happened for {@code idleMs} (no step, no bytes), or after {@code maxMs} in all.
+     */
+    private static void run(SteamCloudSpike spike, long idleMs, long maxMs) throws InterruptedException {
         CountDownLatch end = new CountDownLatch(1);
         Thread t = new Thread(() -> {
             try { spike.run(); } finally { end.countDown(); }
         }, "rd-cloud-sync");
+        long start = System.currentTimeMillis();
         t.start();
-        if (!end.await(timeoutMs, TimeUnit.MILLISECONDS)) {
-            Log.i(TAG, "Steam Cloud did not answer in time: skipped");
-            spike.cancel();
-            end.await(5, TimeUnit.SECONDS);
+        while (!end.await(500, TimeUnit.MILLISECONDS)) {
+            long now = System.currentTimeMillis();
+            boolean stalled = now - Math.max(start, spike.lastActivity()) > idleMs;
+            if (stalled || now - start > maxMs) {
+                Log.i(TAG, "Steam Cloud " + (stalled ? "stopped moving" : "took too long") + ": skipped");
+                spike.cancel();
+                end.await(5, TimeUnit.SECONDS);
+                return;
+            }
         }
     }
 

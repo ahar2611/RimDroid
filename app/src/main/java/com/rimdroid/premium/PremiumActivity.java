@@ -544,8 +544,9 @@ public class PremiumActivity extends AppCompatActivity {
         if (cloud) say(getString(R.string.pd_cloud_pulling));
         new Thread(() -> {
             if (cloud) {
-                // The newest saves from the PC first; without an answer in time, play what is here.
-                CloudSync.Result r = CloudSync.pull(getApplicationContext(), gi, 20_000);
+                // The newest saves from the PC first. While saves are still coming down it waits; if
+                // Steam stops answering for 15 s (or after 3 minutes in all), play what is here.
+                CloudSync.Result r = CloudSync.pull(getApplicationContext(), gi, 15_000, 180_000);
                 if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected)));
                 LauncherPreferences.requireSingleton().getSharedPrefs().edit()
                         .putString(KEY_PUSH_PENDING, gi.getName()).apply();
@@ -573,7 +574,8 @@ public class PremiumActivity extends AppCompatActivity {
         GameInstance gi = model == null ? null : model.instance;
         if (gi == null || !name.equals(gi.getName())) return;
         new Thread(() -> {
-            CloudSync.Result r = CloudSync.sync(getApplicationContext(), gi, 120_000);
+            // Runs as long as saves keep moving; gives up after 30 s without progress.
+            CloudSync.Result r = CloudSync.sync(getApplicationContext(), gi, 30_000, 15 * 60_000);
             ui.post(() -> {
                 if (isFinishing()) return;
                 if (r.rejected) say(getString(R.string.pd_cloud_rejected));

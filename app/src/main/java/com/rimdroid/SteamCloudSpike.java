@@ -106,6 +106,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     private volatile boolean doneEmitted;
     private volatile boolean enumerationStarted;
     private volatile boolean enumerationCompleted;
+    /** When this job last showed signs of life (a step, or bytes moving). See {@link #lastActivity()}. */
+    private volatile long lastActivity = System.currentTimeMillis();
     private int authAttempts;
 
     private SteamCloudSpike(String username, String password, int appId, String instanceName,
@@ -160,7 +162,24 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      */
     public SteamCloudSpike autoSync(boolean on) { this.autoSync = on; return this; }
 
+    /**
+     * When the job last moved: a step finished or bytes went over the wire. A caller can wait as long
+     * as this keeps moving, and give up only once it stalls, so a big save on slow Wi-Fi isn't cut off.
+     */
+    public long lastActivity() { return lastActivity; }
+
+    private void touch() { lastActivity = System.currentTimeMillis(); }
+
+    /**
+     * Exceptions from a transfer can carry its signed link, which works for anyone until it expires.
+     * Logs end up in bug reports, so links are cut out of anything we log or show.
+     */
+    static String redact(Object o) {
+        return o == null ? "null" : String.valueOf(o).replaceAll("https?://\\S+", "<link>");
+    }
+
     private void progress(String m) {
+        touch();
         Log.i(TAG, m);
         if (listener != null) listener.onProgress(m);
     }
@@ -401,7 +420,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     ok++;
                     progress("Downloaded: " + f.getFilename() + " (" + raw.length + " B)");
                 } catch (Throwable t) {
-                    Log.w(TAG, "write failed for " + dest + ": " + t);
+                    Log.w(TAG, "write failed for " + dest + ": " + redact(t));
                     failed++;
                 }
             }
@@ -412,8 +431,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     + ". Disconnected from Steam.");
             return;
         } catch (Throwable t) {
-            Log.e(TAG, "enumeration failed", t);
-            done("cloud enumeration failed: " + t);
+            Log.e(TAG, "enumeration failed: " + redact(t));
+            done("cloud enumeration failed: " + redact(t));
         } finally {
             running = false;   // one-shot: end the callback loop either way
         }
@@ -577,14 +596,14 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     }
                     else { failed++; progress("FAILED " + f.getName() + " (sent=" + sent + " committed=" + committed + ")"); }
                 } catch (Throwable t) {
-                    Log.e(TAG, "upload failed for " + f, t);
-                    progress("FAILED " + f.getName() + ": " + t);
+                    Log.e(TAG, "upload failed for " + f + ": " + redact(t));
+                    progress("FAILED " + f.getName() + ": " + redact(t));
                     failed++;
                 }
             }
         } catch (Throwable t) {
-            Log.e(TAG, "upload batch failed", t);
-            progress("Upload batch error: " + t);
+            Log.e(TAG, "upload batch failed: " + redact(t));
+            progress("Upload batch error: " + redact(t));
             failed = picked.size() - ok;
         } finally {
             if (batchId != 0) {
@@ -629,13 +648,19 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 c.setFixedLengthStreamingMode(body.length);
                 if (b.getRequestHeaders() != null)
                     for (HttpHeaders h : b.getRequestHeaders()) c.setRequestProperty(h.getName(), h.getValue());
-                try (java.io.OutputStream os = c.getOutputStream()) { os.write(body); }
+                try (java.io.OutputStream os = c.getOutputStream()) {
+                    // In slices, so a slow upload still counts as moving (see lastActivity()).
+                    for (int off = 0; off < body.length; off += 1 << 16) {
+                        os.write(body, off, Math.min(1 << 16, body.length - off));
+                        touch();
+                    }
+                }
                 int code = c.getResponseCode();
                 c.disconnect();
                 Log.i(TAG, "block " + (i + 1) + "/" + blocks.size() + " " + body.length + " B -> HTTP " + code);
                 if (code / 100 != 2) return false;
             } catch (Throwable t) {
-                Log.e(TAG, "block " + (i + 1) + " failed", t);
+                Log.e(TAG, "block " + (i + 1) + " failed: " + redact(t));
                 return false;
             }
         }
@@ -715,7 +740,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
                     String url = (info.getUseHttps() ? "https://" : "http://")
                             + info.getUrlHost() + info.getUrlPath();
-                    Log.i(TAG, "download info: url=" + url + " encrypted=" + info.getEncrypted()
+                    Log.i(TAG, "download info: host=" + info.getUrlHost() + " encrypted=" + info.getEncrypted()
                             + " fileSize=" + info.getFileSize() + " rawFileSize=" + info.getRawFileSize()
                             + " headers=" + (info.getRequestHeaders() == null ? 0 : info.getRequestHeaders().size()));
                     progress("Downloading " + String.format(java.util.Locale.ROOT, "%,d", info.getFileSize())
@@ -743,7 +768,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     try (java.io.InputStream in = conn.getInputStream()) {
                         byte[] buf = new byte[1 << 16];
                         int n;
-                        while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                        while ((n = in.read(buf)) != -1) { bos.write(buf, 0, n); touch(); }
                     } finally {
                         conn.disconnect();
                     }
@@ -756,7 +781,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     }
                     wire = got;
                 } catch (Throwable t) {
-                    Log.w(TAG, "attempt " + attempt + " failed: " + t);
+                    Log.w(TAG, "attempt " + attempt + " failed: " + redact(t));
                     if (attempt < MAX) { try { Thread.sleep(1500L); } catch (InterruptedException ignored) {} }
                 }
             }
@@ -833,8 +858,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     + " B, SHA-1 " + (expect == null ? "(no reference)" : "OK"));
             return raw;
         } catch (Throwable t) {
-            Log.e(TAG, "fetch/decode failed for " + cloudPath, t);
-            progress("FAILED " + baseName(cloudPath) + ": " + t);
+            Log.e(TAG, "fetch/decode failed for " + cloudPath + ": " + redact(t));
+            progress("FAILED " + baseName(cloudPath) + ": " + redact(t));
             return null;
         }
     }

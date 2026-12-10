@@ -439,6 +439,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             // the launcher's Settings.
             String links = com.rimdroid.premium.CommunityLinks.writeForGame(this);
             if (links != null) android.system.Os.setenv(com.rimdroid.premium.CommunityLinks.ENV, links, true);
+            // Whether the launcher syncs this game's saves with Steam Cloud ("1"/"0"): the game can't
+            // reach Steam itself, so the Mobile UI menu only asks for the switch when it is off.
+            android.system.Os.setenv("RIMVERSE_CLOUD_SYNC",
+                    com.rimdroid.premium.CloudSync.isOn(this) ? "1" : "0", true);
             // Texture compression tier (Settings → Video), on this engine the smallest texture side
             // that libvulkan.so's shrink takes (see vulkan_wrapper.c): No = only the giants, the
             // 8192 atlas pages and such; Low = the 1024 sprites too; Ultra low = from 512.
