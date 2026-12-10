@@ -166,6 +166,10 @@ final class SettingsPage {
 
     private void addAbout(LinearLayout col) {
         LinearLayout g = PdUi.group(c);
+        LinearLayout[] icon = new LinearLayout[1];
+        icon[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_icon), AppIcon.label(AppIcon.current(c)),
+                v -> showIconPicker(icon[0]));
+        PdUi.addRow(g, icon[0]);
         String version = BuildConfig.VERSION_NAME.replace("-mobile", "");
         LinearLayout ver = PdUi.valueRow(c, c.getString(R.string.pd_set_version), version);
         ver.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 0));
@@ -175,6 +179,54 @@ final class SettingsPage {
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_report), null, v -> host.reportProblem()));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_licenses), null, v -> showLicenses()));
         addSection(col, R.string.pd_set_about, g);
+    }
+
+    /** The home-screen icon's colours as a grid of the real icons; the current one is ringed. */
+    private void showIconPicker(LinearLayout row) {
+        String current = AppIcon.current(c);
+        Sheet sheet = new Sheet(host, c.getString(R.string.pd_set_icon));
+        android.widget.GridLayout grid = new android.widget.GridLayout(c);
+        int cols = 4;
+        grid.setColumnCount(cols);
+        grid.setPadding(PdUi.dp(c, 12), 0, PdUi.dp(c, 12), PdUi.dp(c, 8));
+        for (int i = 0; i < AppIcon.IDS.length; i++) {
+            String id = AppIcon.IDS[i];
+            LinearLayout tile = new LinearLayout(c);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(0, PdUi.dp(c, 8), 0, PdUi.dp(c, 8));
+            android.widget.ImageView img = new android.widget.ImageView(c);
+            int res = AppIcon.mipmap(c, id);
+            if (res != 0) img.setImageDrawable(c.getDrawable(res));   // the adaptive icon, in the phone's own shape
+            int pad = PdUi.dp(c, 3);
+            img.setPadding(pad, pad, pad, pad);
+            if (id.equals(current)) {
+                android.graphics.drawable.GradientDrawable ring = PdUi.rounded(0, 0, c, 22);
+                ring.setStroke(PdUi.dp(c, 2), PdUi.AMBER);
+                img.setBackground(ring);
+            }
+            tile.addView(img, new LinearLayout.LayoutParams(PdUi.dp(c, 62), PdUi.dp(c, 62)));
+            android.widget.TextView name = PdUi.oneLine(PdUi.text(c, AppIcon.LABELS[i], 12, id.equals(current) ? 700 : 500,
+                    id.equals(current) ? PdUi.AMBER_TEXT : PdUi.MUTED));
+            name.setGravity(android.view.Gravity.CENTER);
+            name.setPadding(0, PdUi.dp(c, 6), 0, 0);
+            tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
+            tile.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 14));
+            tile.setClickable(true);
+            tile.setContentDescription(AppIcon.LABELS[i]);
+            tile.setOnClickListener(v -> {
+                sheet.dismiss();
+                if (id.equals(current)) return;
+                AppIcon.set(c, id);
+                PdUi.setValue(row, AppIcon.label(id));
+                host.say(c.getString(R.string.pd_set_icon_done));
+            });
+            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(i / cols), android.widget.GridLayout.spec(i % cols, 1f));
+            lp.width = 0;
+            grid.addView(tile, lp);
+        }
+        sheet.content(grid).show();
     }
 
     /** The notices the app's parts ask to travel with it (assets/licenses, copied from NOTICE and

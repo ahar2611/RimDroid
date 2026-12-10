@@ -698,6 +698,8 @@ In the cloud: %2$s
     <string name="pd_set_about">About</string>
     <string name="pd_set_version">Version</string>
     <string name="pd_set_report">Report a problem</string>
+    <string name="pd_set_icon">App icon</string>
+    <string name="pd_set_icon_done">Icon changed. It may take a moment to show on your home screen.</string>
     <string name="pd_set_licenses">Licenses</string>
     <string name="pd_lic_all">All notices</string>
     <string name="pd_done">Done</string>

@@ -37,6 +37,8 @@ final class Sheet {
     private boolean confirmDanger;
     private Runnable onConfirm;
     private boolean single;
+    private View content;
+    private Dialog shown;
 
     Sheet(Activity a, CharSequence title) {
         this.a = a;
@@ -44,6 +46,11 @@ final class Sheet {
     }
 
     Sheet message(CharSequence m) { this.message = m; return this; }
+
+    /** Own content under the title (the app icon grid), scrolling like the rows do. */
+    Sheet content(View v) { this.content = v; return this; }
+
+    void dismiss() { if (shown != null) shown.dismiss(); }
 
     Sheet item(CharSequence label, Runnable action) { return add(label, action, false, false); }
 
@@ -77,6 +84,7 @@ final class Sheet {
 
     void show() {
         Dialog d = new Dialog(a);
+        shown = d;
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean port = PdUi.portrait(a);
 
@@ -101,6 +109,7 @@ final class Sheet {
             m.setPadding(PdUi.dp(a, 20), 0, PdUi.dp(a, 20), PdUi.dp(a, 12));
             rows.addView(m);
         }
+        if (content != null) rows.addView(content);
         for (int i = 0; i < labels.size(); i++) {
             int index = i;
             LinearLayout row = new LinearLayout(a);
