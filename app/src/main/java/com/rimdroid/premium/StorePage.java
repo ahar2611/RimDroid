@@ -81,7 +81,9 @@ final class StorePage {
 
         // The Workshop: a few words on top, the button at the bottom.
         int h = c.getResources().getDimensionPixelSize(R.dimen.pd_play_height);
-        TextView browse = PdUi.fitOneLine(PdUi.primaryButton(c, c.getString(R.string.pd_s_browse), v -> host.openWorkshop(null)));
+        // On a small phone on its side the Workshop card already says what the button opens.
+        String browseLabel = c.getString(!port && small ? R.string.pd_m_browse : R.string.pd_s_browse);
+        TextView browse = PdUi.fitOneLine(PdUi.primaryButton(c, browseLabel, v -> host.openWorkshop(null)));
         LinearLayout info = new LinearLayout(c);
         info.setOrientation(LinearLayout.VERTICAL);
         info.setBackground(PdUi.card(c));

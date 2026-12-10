@@ -71,7 +71,7 @@ public class PremiumActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_premium);
         PdUi.shadeShortPortrait(this);
-        PdUi.narrowOnTablet(this, R.id.pd_info, R.id.pd_actions, R.id.pd_nav);
+        PdUi.narrowOnTablet(this, R.id.pd_brand, R.id.pd_info, R.id.pd_actions, R.id.pd_nav);
         immersive();
         // The classic launcher's "What's new" popup describes classic screens; it must never come
         // up on top of a classic screen opened from here (Developer mode, Store).
