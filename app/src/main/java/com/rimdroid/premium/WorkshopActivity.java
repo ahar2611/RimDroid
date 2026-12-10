@@ -92,7 +92,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         ImageView back = PdUi.iconButton(this, R.drawable.ic_pd_back, getString(R.string.pd_back), v -> goBack());
         back.setBackground(null);
         top.addView(back, new LinearLayout.LayoutParams(PdUi.dp(this, 48), PdUi.dp(this, 48)));
-        title = PdUi.oneLine(PdUi.text(this, getString(R.string.pd_w_title), 16, 700, PdUi.TEXT));
+        title = PdUi.oneLine(PdUi.text(this, getString(R.string.pd_ws_title), 16, 700, PdUi.TEXT));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         tlp.setMarginStart(PdUi.dp(this, 4));
         top.addView(title, tlp);
@@ -146,14 +146,14 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         box.setGravity(Gravity.CENTER);
         box.setBackgroundColor(0xFF0E0F11);
         box.setPadding(PdUi.dp(this, 32), 0, PdUi.dp(this, 32), 0);
-        TextView t = PdUi.text(this, getString(R.string.pd_w_offline), 18, 700, PdUi.TEXT);
+        TextView t = PdUi.text(this, getString(R.string.pd_ws_offline), 18, 700, PdUi.TEXT);
         t.setGravity(Gravity.CENTER);
         box.addView(t);
-        TextView m = PdUi.text(this, getString(R.string.pd_w_offline_meta), 14, 400, PdUi.MUTED);
+        TextView m = PdUi.text(this, getString(R.string.pd_ws_offline_meta), 14, 400, PdUi.MUTED);
         m.setGravity(Gravity.CENTER);
         m.setPadding(0, PdUi.dp(this, 6), 0, PdUi.dp(this, 18));
         box.addView(m);
-        TextView retry = PdUi.ghostButton(this, getString(R.string.pd_w_retry), v -> {
+        TextView retry = PdUi.ghostButton(this, getString(R.string.pd_ws_retry), v -> {
             offline.setVisibility(View.GONE);
             String u = web.getUrl();
             if (u == null || u.startsWith("data:") || u.startsWith("about:")) web.loadUrl(START_URL);
@@ -172,7 +172,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         bar.addView(more, new LinearLayout.LayoutParams(h, h));
 
         FrameLayout mid = new FrameLayout(this);
-        hint = PdUi.text(this, getString(R.string.pd_w_hint), 13, 400, PdUi.MUTED);
+        hint = PdUi.text(this, getString(R.string.pd_ws_hint), 13, 400, PdUi.MUTED);
         hint.setGravity(Gravity.CENTER_VERTICAL);
         hint.setMaxLines(2);
         hint.setPadding(PdUi.dp(this, 6), 0, PdUi.dp(this, 6), 0);
@@ -216,7 +216,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         plp.topMargin = PdUi.dp(this, 10);
         texts.addView(runProgress, plp);
         bar.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView cancel = PdUi.ghostButton(this, getString(R.string.pd_w_stop), v -> WorkshopDownload.get().cancel());
+        TextView cancel = PdUi.ghostButton(this, getString(R.string.pd_ws_stop), v -> WorkshopDownload.get().cancel());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, h);
         clp.setMarginStart(PdUi.dp(this, 12));
         bar.addView(cancel, clp);
@@ -424,13 +424,13 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
             queued = QUEUE.containsKey(currentId);
             size = QUEUE.size();
         }
-        title.setText(onItem && currentTitle != null ? currentTitle : getString(R.string.pd_w_title));
+        title.setText(onItem && currentTitle != null ? currentTitle : getString(R.string.pd_ws_title));
         toggle.setVisibility(onItem ? View.VISIBLE : View.GONE);
         hint.setVisibility(onItem ? View.GONE : View.VISIBLE);
-        toggle.setText(queued ? R.string.pd_w_on_list : R.string.pd_w_add);
+        toggle.setText(queued ? R.string.pd_ws_on_list : R.string.pd_ws_add);
         toggle.setTextColor(queued ? PdUi.AMBER_TEXT : PdUi.TEXT);
-        download.setText(size > 0 ? getResources().getQuantityString(R.plurals.pd_w_download_n, size, size)
-                : getString(R.string.pd_w_download));
+        download.setText(size > 0 ? getResources().getQuantityString(R.plurals.pd_ws_download_n, size, size)
+                : getString(R.string.pd_ws_download));
         download.setEnabled(size > 0);
         download.setAlpha(size > 0 ? 1f : 0.45f);
     }
@@ -439,10 +439,10 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         int size;
         synchronized (QUEUE) { size = QUEUE.size(); }
         Sheet s = new Sheet(this, null)
-                .item(getString(R.string.pd_w_text_larger), () -> zoom(+10))
-                .item(getString(R.string.pd_w_text_smaller), () -> zoom(-10))
-                .item(getString(R.string.pd_w_front_page), () -> web.loadUrl(START_URL));
-        if (size > 0) s.danger(getString(R.string.pd_w_clear), () -> {
+                .item(getString(R.string.pd_ws_text_larger), () -> zoom(+10))
+                .item(getString(R.string.pd_ws_text_smaller), () -> zoom(-10))
+                .item(getString(R.string.pd_ws_front_page), () -> web.loadUrl(START_URL));
+        if (size > 0) s.danger(getString(R.string.pd_ws_clear), () -> {
             synchronized (QUEUE) { QUEUE.clear(); }
             updateBar();
             injectButtons();
@@ -465,16 +465,16 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         GameInstance gi = name == null ? null : com.rimdroid.game.GameInstanceManager.requireSingleton().getByName(name);
         if (gi == null) return;
         if (InstanceShortcuts.isGameRunning(this)) {
-            new Sheet(this, getString(R.string.pd_w_game_running)).message(getString(R.string.pd_w_game_running_meta))
+            new Sheet(this, getString(R.string.pd_ws_game_running)).message(getString(R.string.pd_ws_game_running_meta))
                     .ok(getString(android.R.string.ok), null).show();
             return;
         }
         StringBuilder list = new StringBuilder();
         for (int i = 0; i < titles.size() && i < 12; i++) list.append(i > 0 ? "\n" : "").append(titles.get(i));
-        if (titles.size() > 12) list.append('\n').append(getString(R.string.pd_w_and_more, titles.size() - 12));
-        new Sheet(this, getResources().getQuantityString(R.plurals.pd_w_confirm, titles.size(), titles.size()))
+        if (titles.size() > 12) list.append('\n').append(getString(R.string.pd_ws_and_more, titles.size() - 12));
+        new Sheet(this, getResources().getQuantityString(R.plurals.pd_ws_confirm, titles.size(), titles.size()))
                 .message(list)
-                .confirm(getString(R.string.pd_w_download), false, () -> startDownload(gi))
+                .confirm(getString(R.string.pd_ws_download), false, () -> startDownload(gi))
                 .show();
     }
 
@@ -497,8 +497,8 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             int i = Math.max(1, d.index()), n = Math.max(i, d.total());
             boolean installing = d.installing();
-            runTitle.setText(installing ? getString(R.string.pd_w_installing)
-                    : getString(R.string.pd_w_downloading, i, n));
+            runTitle.setText(installing ? getString(R.string.pd_ws_installing)
+                    : getString(R.string.pd_ws_downloading, i, n));
             runMeta.setText(d.current() != null ? d.current() : "");
             runProgress.setIndeterminate(installing);
             if (!installing) runProgress.setProgress(d.percent());
@@ -513,26 +513,26 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         List<String> got = new ArrayList<>(r.added);
         got.addAll(r.updated);
         String head;
-        if (!got.isEmpty()) head = getResources().getQuantityString(R.plurals.pd_w_added, got.size(), got.size());
-        else if (r.cancelled) head = getString(R.string.pd_w_stopped);
-        else head = getString(R.string.pd_w_none);
+        if (!got.isEmpty()) head = getResources().getQuantityString(R.plurals.pd_ws_added, got.size(), got.size());
+        else if (r.cancelled) head = getString(R.string.pd_ws_stopped);
+        else head = getString(R.string.pd_ws_none);
         StringBuilder msg = new StringBuilder();
         if (!got.isEmpty()) {
             msg.append(String.join(", ", got)).append('\n');
-            msg.append(getString(r.notSwitchedOn ? R.string.pd_w_added_off : R.string.pd_w_added_on));
+            msg.append(getString(r.notSwitchedOn ? R.string.pd_ws_added_off : R.string.pd_ws_added_on));
         }
         if (!r.failed.isEmpty()) {
             if (msg.length() > 0) msg.append("\n\n");
-            msg.append(getString(R.string.pd_w_failed, String.join(", ", r.failed)));
+            msg.append(getString(R.string.pd_ws_failed, String.join(", ", r.failed)));
         }
         Sheet s = new Sheet(this, head);
         if (msg.length() > 0) s.message(msg);
         if (!got.isEmpty()) {
-            s.item(getString(R.string.pd_w_go_mods), () -> {
+            s.item(getString(R.string.pd_ws_go_mods), () -> {
                 PremiumActivity.openPageOnReturn(PremiumActivity.PAGE_MODS);
                 finish();
             });
-            s.item(getString(R.string.pd_w_keep_browsing), () -> { });
+            s.item(getString(R.string.pd_ws_keep_browsing), () -> { });
         } else {
             s.ok(getString(android.R.string.ok), null);
         }
