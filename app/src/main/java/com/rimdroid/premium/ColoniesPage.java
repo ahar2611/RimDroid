@@ -51,6 +51,9 @@ final class ColoniesPage {
         cloud.setTextSize(13);
         cloud.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, c, 100), 100));
         header.addView(cloud, new LinearLayout.LayoutParams(-2, PdUi.dp(c, 38)));
+        // The manual Steam Cloud screen is still the classic one: only in Developer mode until
+        // cloud sync runs by itself.
+        if (!SettingsPage.devMode()) cloud.setVisibility(View.GONE);
         root.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         FrameLayout body = new FrameLayout(c);

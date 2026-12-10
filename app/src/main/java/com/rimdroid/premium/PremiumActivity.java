@@ -67,6 +67,9 @@ public class PremiumActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_premium);
         immersive();
+        // The classic launcher's "What's new" popup describes classic screens; it must never come
+        // up on top of a classic screen opened from here (Developer mode, Store).
+        LauncherPreferences.requireSingleton().setReleaseNotesShownFor(com.rimdroid.BuildConfig.VERSION_NAME);
 
         View content = findViewById(R.id.pd_content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
