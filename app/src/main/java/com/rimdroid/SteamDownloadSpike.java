@@ -188,6 +188,10 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private volatile Throwable lastError;          // set by onDownloadFailed; checked once the download completes
     private int downloadAttempts;
     private int authAttempts;                      // initial-sign-in attempts (drops during approval)
+    /** The sign-in request waiting for approval: after a drop it is polled again, not sent again. */
+    private CredentialsAuthSession pendingAuth;
+    private int authResumes;
+    private static final int MAX_AUTH_RESUMES = 6;
 
     /** GAME mode: download a RimWorld build and pack it into /Download/RimDroid/RimWorld_&lt;build&gt;.zip,
      *  the archive an instance is then created from (no instance is created here). {@code beta}
@@ -371,6 +375,24 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 return;
             }
 
+            CredentialsAuthSession session = pendingAuth;
+            if (session != null) {
+                // Same request as before the drop: an approval already given still counts.
+                authResumes++;
+                progress("Approve the sign-in in your Steam Mobile app (same request)...");
+                AuthPollResult resumed = null;
+                try {
+                    resumed = session.pollingWaitForResult().get();
+                } catch (Throwable t) {
+                    if (isDrop(t) && !cancelled && authResumes < MAX_AUTH_RESUMES) {
+                        progress("Sign-in interrupted by a connection drop — reconnecting...");
+                        return;   // onDisconnected reconnects; the same request is polled again
+                    }
+                    Log.w(TAG, "Pending sign-in request gone, asking again", t);
+                    pendingAuth = null;   // expired or refused: a new request below
+                }
+                if (resumed != null) { finishAuth(resumed); return; }
+            }
             progress("Connected. Signing in...");
             authAttempts++;
             AuthSessionDetails details = new AuthSessionDetails();
@@ -380,35 +402,43 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             details.deviceFriendlyName = "Rimverse Mobile";   // what the Steam app shows when asked to approve
             details.authenticator = new PushAuthenticator();
 
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
+            session = new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
+            pendingAuth = session;
             progress("Approve the sign-in in your Steam Mobile app...");
+            finishAuth(session.pollingWaitForResult().get());
+        } catch (Throwable t) {
+            Log.e(TAG, "Auth failed", t);
+            // A CancellationException here = the CM connection DROPPED while we waited for the Steam
+            // Mobile approval (e.g. the user briefly switched to the Steam app to approve), NOT a real
+            // auth failure (wrong password / declined). Treat it as a transient drop: keep `running`
+            // true so onDisconnected reconnects and polls the same request again (pendingAuth), up
+            // to MAX_AUTH_ATTEMPTS. Only give up on a genuine failure or once attempts are exhausted.
+            if (isDrop(t) && !cancelled && authAttempts < MAX_AUTH_ATTEMPTS) {
+                progress("Sign-in interrupted by a connection drop — reconnecting (attempt "
+                        + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
+                // running stays true → onDisconnected reconnects → onConnected polls pendingAuth.
+            } else {
+                pendingAuth = null;
+                done("auth error: " + describe(t));
+                running = false;
+            }
+        }
+    }
 
-            AuthPollResult poll = session.pollingWaitForResult().get();
+    private static boolean isDrop(Throwable t) {
+        return (t instanceof java.util.concurrent.CancellationException)
+                || (t.getCause() instanceof java.util.concurrent.CancellationException);
+    }
+
+    private void finishAuth(AuthPollResult poll) {
+        pendingAuth = null;
+        {
             accountName = poll.getAccountName();
             refreshToken = poll.getRefreshToken();       // kept here; stored only by a caller that asked
             // The account name stays out of the log: logs get shared in bug reports.
             Log.i(TAG, "AUTH OK: tokenLen=" + (refreshToken == null ? 0 : refreshToken.length()));
             if (listener != null) listener.onSignedIn(accountName, refreshToken);
             logOnWithToken();
-        } catch (Throwable t) {
-            Log.e(TAG, "Auth failed", t);
-            // A CancellationException here = the CM connection DROPPED while we waited for the Steam
-            // Mobile approval (e.g. the user briefly switched to the Steam app to approve), NOT a real
-            // auth failure (wrong password / declined). Treat it as a transient drop: keep `running`
-            // true so onDisconnected reconnects and re-runs the sign-in (a fresh approval push), up to
-            // MAX_AUTH_ATTEMPTS. Only give up on a genuine failure or once attempts are exhausted.
-            boolean connectionDropped =
-                    (t instanceof java.util.concurrent.CancellationException)
-                            || (t.getCause() instanceof java.util.concurrent.CancellationException);
-            if (connectionDropped && !cancelled && authAttempts < MAX_AUTH_ATTEMPTS) {
-                progress("Sign-in interrupted by a connection drop — reconnecting and asking you to "
-                        + "approve again (attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
-                // running stays true → onDisconnected reconnects → onConnected re-runs the sign-in.
-            } else {
-                done("auth error: " + describe(t));
-                running = false;
-            }
         }
     }
 
@@ -428,7 +458,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
         // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS && pendingAuth == null)
+                || (refreshToken == null && authResumes >= MAX_AUTH_RESUMES)) {
             running = false;
             if (!downloadCompleted && !cb.isUserInitiated()) {
                 done("connection lost; gave up after " + downloadAttempts + " attempt(s). "

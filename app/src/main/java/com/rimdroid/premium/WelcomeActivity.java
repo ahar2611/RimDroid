@@ -319,13 +319,15 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         if (signingIn) {
             boolean asking = phase == PremiumSetup.Phase.CODE;
             waitSpin.setVisibility(asking ? View.GONE : View.VISIBLE);
-            waitTitle.setText(asking ? R.string.pd_w_code_title : R.string.pd_w_approve_title);
+            boolean sent = phase == PremiumSetup.Phase.APPROVE;
+            waitTitle.setText(asking ? R.string.pd_w_code_title
+                    : sent ? R.string.pd_w_approve_title : R.string.pd_w_connecting);
             if (asking) {
                 waitMeta.setText(s.codeWasWrong() ? getString(R.string.pd_w_code_wrong)
                         : s.codeEmail() != null ? getString(R.string.pd_w_code_email, s.codeEmail())
                         : getString(R.string.pd_w_code_app));
             } else {
-                waitMeta.setText(R.string.pd_w_approve_meta);
+                waitMeta.setText(sent ? R.string.pd_w_approve_meta : R.string.pd_w_connecting_meta);
             }
             if (asking && code.getVisibility() != View.VISIBLE) { code.setText(""); code.requestFocus(); }
             code.setVisibility(asking ? View.VISIBLE : View.GONE);

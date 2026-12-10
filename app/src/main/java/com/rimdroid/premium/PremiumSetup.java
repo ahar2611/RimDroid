@@ -173,6 +173,12 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
     public void onProgress(String message) {
         // The log stays in logcat: the screen shows only the phase, the percent and the time left.
         if (phase == Phase.SIGNING_IN && message != null && message.startsWith("Approve")) set(Phase.APPROVE);
+        // A dropped connection throws that request away: say "signing in" again until the next
+        // request has really gone out, so nobody approves one nothing is listening for.
+        if (phase == Phase.APPROVE && message != null && (message.startsWith("Sign-in interrupted")
+                || message.startsWith("Connection lost") || message.startsWith("Connected. Signing in"))) {
+            set(Phase.SIGNING_IN);
+        }
         if (!signInOnly && message != null && message.startsWith("Logged on")) set(Phase.DOWNLOADING);
     }
 
