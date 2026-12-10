@@ -177,6 +177,12 @@ Keyline Icons (app/src/main/res/drawable/ic_pd_*.xml)  MIT License
 Copyright (c) 2026 Keyline Icons. https://keylineicons.com/
 Full text: LICENSES/Keyline-Icons-MIT.txt
 
+Discord and Ko-fi marks (ic_pd_link_discord.xml, ic_pd_link_kofi.png) on the links
+to our Discord server and Ko-fi page. Discord's symbol is used in Blurple as its
+brand guidelines allow (path from Simple Icons, CC0); Ko-fi's symbol is the
+official file from Ko-fi's brand assets, unchanged. Discord is a trademark of
+Discord Inc.; Ko-fi is a trademark of Ko-fi Labs Ltd. Neither endorses this app.
+
 --------------------------------------------------------------------------------
 FONTS
 --------------------------------------------------------------------------------
