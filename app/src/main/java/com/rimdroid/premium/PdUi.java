@@ -257,6 +257,17 @@ final class PdUi {
         return row;
     }
 
+    /** A link row with a small icon before its title (Community links). */
+    static LinearLayout iconLinkRow(Context c, int icon, CharSequence title, View.OnClickListener onClick) {
+        LinearLayout row = linkRow(c, title, null, onClick);
+        android.widget.ImageView i = new android.widget.ImageView(c);
+        i.setImageResource(icon);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 20), dp(c, 20));
+        lp.setMarginEnd(dp(c, 12));
+        row.addView(i, 0, lp);
+        return row;
+    }
+
     /** A value row that opens nothing: same alignment as a link row, without the chevron. */
     static LinearLayout valueRow(Context c, CharSequence title, CharSequence value) {
         LinearLayout row = linkRow(c, title, value, null);

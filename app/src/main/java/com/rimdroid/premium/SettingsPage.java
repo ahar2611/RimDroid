@@ -64,6 +64,7 @@ final class SettingsPage {
 
         GameInstance gi = host.instance();
         if (gi != null) addGame(left, new InstanceSettings(gi.getName()));
+        addCommunity(right);
         addAccount(right);
         addAbout(right);
         if (devMode()) addDeveloper(right);
@@ -133,6 +134,32 @@ final class SettingsPage {
         hr.setOnClickListener(v -> haptics.toggle());
         PdUi.addRow(g, hr);
         addSection(col, R.string.pd_set_game, g);
+    }
+
+    /** Website, Discord and Ko-fi, from links.json; a link without a URL is not shown. */
+    private void addCommunity(LinearLayout col) {
+        java.util.Map<String, String> links = CommunityLinks.load(c);
+        if (links.isEmpty()) return;
+        LinearLayout g = PdUi.group(c);
+        for (java.util.Map.Entry<String, String> e : links.entrySet()) {
+            int icon, label;
+            switch (e.getKey()) {
+                case "website": icon = R.drawable.ic_pd_link_website; label = R.string.pd_link_website; break;
+                case "discord": icon = R.drawable.ic_pd_link_discord; label = R.string.pd_link_discord; break;
+                case "kofi": icon = R.drawable.ic_pd_link_kofi; label = R.string.pd_link_kofi; break;
+                default: continue;
+            }
+            String url = e.getValue();
+            PdUi.addRow(g, PdUi.iconLinkRow(c, icon, c.getString(label), v -> {
+                try {
+                    host.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    host.say(c.getString(R.string.pd_s_no_browser));
+                }
+            }));
+        }
+        if (g.getChildCount() > 0) addSection(col, R.string.pd_set_community, g);
     }
 
     private void addAccount(LinearLayout col) {

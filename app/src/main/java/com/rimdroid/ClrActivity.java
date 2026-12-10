@@ -435,6 +435,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             File monomodDrop = new File(getCacheDir(), "monomod");
             if (!monomodDrop.isDirectory()) monomodDrop.mkdirs();
             android.system.Os.setenv("MONOMOD_HelperDropPath", monomodDrop.getCanonicalPath(), true);
+            // The project's links (Website, Discord, Ko-fi) for the Mobile UI mod's menu: same list as
+            // the launcher's Settings.
+            String links = com.rimdroid.premium.CommunityLinks.writeForGame(this);
+            if (links != null) android.system.Os.setenv(com.rimdroid.premium.CommunityLinks.ENV, links, true);
             // Texture compression tier (Settings → Video), on this engine the smallest texture side
             // that libvulkan.so's shrink takes (see vulkan_wrapper.c): No = only the giants, the
             // 8192 atlas pages and such; Low = the 1024 sprites too; Ultra low = from 512.
