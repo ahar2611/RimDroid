@@ -71,6 +71,7 @@ public class PremiumActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_premium);
         PdUi.shadeShortPortrait(this);
+        PdUi.narrowOnTablet(this, R.id.pd_info, R.id.pd_actions, R.id.pd_nav);
         immersive();
         // The classic launcher's "What's new" popup describes classic screens; it must never come
         // up on top of a classic screen opened from here (Developer mode, Store).
@@ -514,13 +515,14 @@ public class PremiumActivity extends AppCompatActivity {
             note.setBackground(PdUi.rounded(PdUi.SHEET, 0x24FFFFFF, this, 100));
             note.setElevation(dp(12));
             note.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(64));
-            // Portrait: just above the bottom bar, where Android's own notes go, so it never sits on
-            // a page title. Landscape: top centre, clear of the title on the left. It takes no
+            // Portrait: low on the screen, where Android's own notes go, so it never sits on a page
+            // title. Landscape: top centre, clear of the title on the left. It takes no
             // touches, so anything under it still works.
             boolean port = PdUi.portrait(this);
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2,
                     (port ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL);
-            if (port) lp.bottomMargin = dp(112); else lp.topMargin = dp(18);
+            // Portrait: above the action row (bottom bar 104 + buttons 64 + a gap), never over a button.
+            if (port) lp.bottomMargin = dp(184); else lp.topMargin = dp(18);
             ((android.widget.FrameLayout) findViewById(R.id.pd_content)).addView(note, lp);
         }
         note.setText(text);

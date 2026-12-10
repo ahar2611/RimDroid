@@ -81,7 +81,7 @@ final class StorePage {
 
         // The Workshop: a few words on top, the button at the bottom.
         int h = c.getResources().getDimensionPixelSize(R.dimen.pd_play_height);
-        TextView browse = PdUi.primaryButton(c, c.getString(R.string.pd_s_browse), v -> host.openWorkshop(null));
+        TextView browse = PdUi.fitOneLine(PdUi.primaryButton(c, c.getString(R.string.pd_s_browse), v -> host.openWorkshop(null)));
         LinearLayout info = new LinearLayout(c);
         info.setOrientation(LinearLayout.VERTICAL);
         info.setBackground(PdUi.card(c));
@@ -121,7 +121,7 @@ final class StorePage {
             // A small button inside the row: the row's name keeps the room.
             get.setTextSize(13);
             get.setPadding(PdUi.dp(c, 12), 0, PdUi.dp(c, 12), 0);
-            get.setMinHeight(PdUi.dp(c, 40));
+            get.setMinHeight(PdUi.dp(c, 44));
             end = get;
         }
         LinearLayout row = PdUi.row(c, name, about, end);

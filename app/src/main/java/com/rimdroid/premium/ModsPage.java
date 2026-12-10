@@ -93,8 +93,8 @@ final class ModsPage {
         main.addView(left, port ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(0, -1, small ? 1f : 1.25f));
 
         // Getting more mods.
-        TextView browse = PdUi.ghostButton(c, c.getString(R.string.pd_m_browse), v -> host.openWorkshop(null));
-        TextView paste = PdUi.primaryButton(c, c.getString(R.string.pd_m_paste), v -> pasteLink());
+        TextView browse = PdUi.fitOneLine(PdUi.ghostButton(c, c.getString(R.string.pd_m_browse), v -> host.openWorkshop(null)));
+        TextView paste = PdUi.fitOneLine(PdUi.primaryButton(c, c.getString(R.string.pd_m_paste), v -> pasteLink()));
         int h = c.getResources().getDimensionPixelSize(R.dimen.pd_play_height);
         if (port) {
             TextView hint = PdUi.text(c, c.getString(R.string.pd_m_add_meta), 13, 400, PdUi.MUTED);

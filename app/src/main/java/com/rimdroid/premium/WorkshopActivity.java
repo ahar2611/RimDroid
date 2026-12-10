@@ -175,7 +175,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         FrameLayout mid = new FrameLayout(this);
         hint = PdUi.text(this, getString(R.string.pd_ws_hint), 13, 400, PdUi.MUTED);
         hint.setGravity(Gravity.CENTER_VERTICAL);
-        hint.setMaxLines(2);
+        hint.setMaxLines(3);
         hint.setPadding(PdUi.dp(this, 6), 0, PdUi.dp(this, 6), 0);
         mid.addView(hint, new FrameLayout.LayoutParams(-1, -1));
         toggle = PdUi.ghostButton(this, "", v -> toggleCurrent());

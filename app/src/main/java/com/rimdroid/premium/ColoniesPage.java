@@ -132,11 +132,13 @@ final class ColoniesPage {
         long now = System.currentTimeMillis();
         // A tablet on its side: cards keep a card's shape instead of growing to the full height.
         boolean tall = c.getResources().getConfiguration().screenHeightDp > 560;
+        // A small phone on its side: narrower cards, so the next one peeks in and shows there's more.
+        boolean narrow = c.getResources().getConfiguration().screenWidthDp < 720;
         for (int i = 0; i < saves.size(); i++) {
             View card = card(saves.get(i), i == 0, now, port);
             LinearLayout.LayoutParams lp = port
                     ? new LinearLayout.LayoutParams(-1, PdUi.dp(c, 104))
-                    : new LinearLayout.LayoutParams(PdUi.dp(c, 232), tall ? PdUi.dp(c, 340) : -1, 1f);
+                    : new LinearLayout.LayoutParams(PdUi.dp(c, narrow ? 200 : 232), tall ? PdUi.dp(c, 340) : -1, 1f);
             if (i > 0) {
                 if (port) lp.topMargin = PdUi.dp(c, 10);
                 else lp.setMarginStart(PdUi.dp(c, 14));

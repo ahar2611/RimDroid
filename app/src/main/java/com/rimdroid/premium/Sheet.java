@@ -173,7 +173,8 @@ final class Sheet {
             // Portrait: a little wider and lower than the page's own bars, so no corner of a
             // button underneath peeks out past the sheet's rounded corners.
             int screen = a.getResources().getDisplayMetrics().widthPixels;
-            int width = port ? screen - PdUi.dp(a, 16) : Math.min(PdUi.dp(a, 380), screen - PdUi.dp(a, 40));
+            int width = port ? Math.min(screen - PdUi.dp(a, 16), PdUi.dp(a, 600))
+                    : Math.min(PdUi.dp(a, 380), screen - PdUi.dp(a, 40));
             w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
             w.setGravity(port ? Gravity.BOTTOM : Gravity.CENTER);
             WindowManager.LayoutParams lp = w.getAttributes();

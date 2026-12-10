@@ -121,6 +121,28 @@ final class PdUi {
         root.addView(shade, at, new android.widget.FrameLayout.LayoutParams(-1, dp(a, 500), Gravity.BOTTOM));
     }
 
+    /** A tablet held upright: these views keep the same 680 dp column the pages use. */
+    static void narrowOnTablet(android.app.Activity a, int... ids) {
+        int wide = a.getResources().getConfiguration().screenWidthDp;
+        if (!portrait(a) || wide <= 720) return;
+        int side = dp(a, (wide - 680) / 2f);
+        for (int id : ids) {
+            View v = a.findViewById(id);
+            if (v == null || !(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+            lp.setMarginStart(side);
+            lp.setMarginEnd(side);
+            v.setLayoutParams(lp);
+        }
+    }
+
+    /** A label that shrinks (down to 12sp) rather than lose its end, for buttons of a set width. */
+    static TextView fitOneLine(TextView t) {
+        t.setAutoSizeTextTypeUniformWithConfiguration(12, (int) (t.getTextSize() / t.getResources().getDisplayMetrics().scaledDensity),
+                1, TypedValue.COMPLEX_UNIT_SP);
+        return t;
+    }
+
     static GradientDrawable rounded(int fill, int stroke, Context c, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
@@ -387,7 +409,10 @@ final class PdUi {
             dot.setBackground(rounded(WARN, 0, c, 100));
             row.addView(dot, new LinearLayout.LayoutParams(dp(c, 7), dp(c, 7)));
         }
-        TextView t = oneLine(text(c, s, 13, 400, MUTED));
+        // Two lines on a narrow screen ("… load order sorted, no conflicts" must not lose its end).
+        TextView t = text(c, s, 13, 400, MUTED);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTag("status");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
         lp.setMarginStart(dp(c, 8));
