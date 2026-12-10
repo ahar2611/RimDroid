@@ -203,7 +203,11 @@ final class ColoniesPage {
      * otherwise the next sync would bring it back (sync itself never deletes anything).
      */
     private void confirmDelete(GameInstance gi, SaveFiles.Save s) {
-        Sheet sheet = new Sheet(host, c.getString(R.string.pd_c_delete_title, s.colony));
+        // Several saves can share a colony name: the question names the file and the day too.
+        String which = s.namedAfterColony() ? s.colony : s.colony + ", " + s.fileLabel();
+        Sheet sheet = new Sheet(host, s.day > 0
+                ? c.getString(R.string.pd_c_delete_title_day, which, s.day)
+                : c.getString(R.string.pd_c_delete_title, which));
         if (!SteamAccount.isSignedIn(c)) {
             sheet.message(c.getString(R.string.pd_c_delete_meta))
                     .confirm(c.getString(R.string.pd_c_delete), true, () -> delete(gi, s, false))

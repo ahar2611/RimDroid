@@ -642,6 +642,7 @@ In the cloud: %2$s
     <string name="pd_c_export">Save a copy to the phone</string>
     <string name="pd_c_delete">Delete</string>
     <string name="pd_c_delete_title">Delete %1$s?</string>
+    <string name="pd_c_delete_title_day">Delete %1$s (day %2$d)?</string>
     <string name="pd_c_delete_meta">It moves to Backups, so you can bring it back later.</string>
     <string name="pd_c_deleted">Moved to Backups</string>
     <string name="pd_c_delete_cloud_meta">It moves to Backups on this phone. Deleting it everywhere also removes it from Steam Cloud, so your PC won\'t get it back.</string>

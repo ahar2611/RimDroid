@@ -132,8 +132,9 @@ final class SaveFiles {
         try {
             copy(save, dest);
             dest.setLastModified(save.lastModified());
-            prune(dir);
-            return dest;
+            if (dest.length() != save.length()) throw new java.io.IOException("short copy");
+            prune(dir, dest);
+            return dest.isFile() ? dest : null;
         } catch (Exception e) {
             dest.delete();
             return null;
@@ -192,7 +193,8 @@ final class SaveFiles {
     /** "Delete": the save goes to the backups, where it can be restored. */
     static boolean remove(GameInstance gi, File save) {
         File copy = backUp(gi, save);
-        return copy != null && save.delete();
+        // The original goes only once its full copy is safely in Backups.
+        return copy != null && copy.isFile() && copy.length() == save.length() && save.delete();
     }
 
     static List<File> backups(GameInstance gi) {
@@ -244,13 +246,35 @@ final class SaveFiles {
         return f;
     }
 
-    private static void prune(File dir) {
+    /**
+     * Keeps the newest {@link #KEEP_BACKUPS} backups by when they were made (not by the save's own
+     * date, which a backup carries for display: an old save backed up today is a new backup), and
+     * never the one just made.
+     */
+    private static void prune(File dir, File justMade) {
         // Copies kept by Steam Cloud sync are never cleaned up: they may be the only one of a version.
         File[] fs = dir.listFiles((d, n) -> n.endsWith(".rws")
                 && !n.contains(" · " + FROM_PHONE + " · ") && !n.contains(" · " + FROM_CLOUD + " · "));
         if (fs == null || fs.length <= KEEP_BACKUPS) return;
-        Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-        for (int i = KEEP_BACKUPS; i < fs.length; i++) fs[i].delete();
+        java.util.Map<File, Long> made = new java.util.HashMap<>();
+        for (File f : fs) made.put(f, madeAt(f));
+        Arrays.sort(fs, (a, b) -> Long.compare(made.get(b), made.get(a)));
+        int kept = 0;
+        for (File f : fs) {
+            if (f.equals(justMade) || kept++ < KEEP_BACKUPS) continue;
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    /** When a backup file was made: its inode change time (setting the display date updates it too). */
+    private static long madeAt(File f) {
+        try {
+            android.system.StructStat st = android.system.Os.stat(f.getPath());
+            return Math.max(st.st_ctime * 1000L, f.lastModified());
+        } catch (Exception e) {
+            return f.lastModified();
+        }
     }
 
     static void copy(File src, File dest) throws Exception {
