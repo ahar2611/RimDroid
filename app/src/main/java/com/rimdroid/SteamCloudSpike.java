@@ -186,7 +186,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      * Exceptions from a transfer can carry its signed link, which works for anyone until it expires.
      * Logs end up in bug reports, so links are cut out of anything we log or show.
      */
-    static String redact(Object o) {
+    public static String redact(Object o) {
         return o == null ? "null" : String.valueOf(o).replaceAll("https?://\\S+", "<link>");
     }
 
