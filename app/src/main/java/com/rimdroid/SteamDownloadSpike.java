@@ -192,6 +192,15 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private CredentialsAuthSession pendingAuth;
     private int authResumes;
     private static final int MAX_AUTH_RESUMES = 6;
+    /** Hard limits for the sign-in, so it never spins forever on a bad network or a silent CM:
+     *  reaching Steam and getting its answer to the password, and the wait for the approval. */
+    private static final long SIGN_IN_REPLY_MS = 90_000L;
+    private static final long APPROVAL_MS = 5 * 60_000L;
+    private static final long AUTH_CALL_MS = 30_000L;
+    private static final int MAX_CONNECT_FAILURES = 4;
+    private volatile long signInStartedAt;      // 0 once Steam has answered the password
+    private volatile long approvalStartedAt;    // 0 until the approval request is out
+    private int connectFailures;                // drops before Steam ever answered (no auth yet)
 
     /** GAME mode: download a RimWorld build and pack it into /Download/RimDroid/RimWorld_&lt;build&gt;.zip,
      *  the archive an instance is then created from (no instance is created here). {@code beta}
@@ -337,6 +346,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             manager.subscribe(LicenseListCallback.class, this::onLicenseList);
 
             running = true;
+            if (refreshToken == null) startSignInWatchdog();
             progress("Tip: stay on ONE network (Wi-Fi or mobile) until the download finishes — "
                     + "switching mid-download can drop the sign-in.");
             progress("Connecting to Steam...");
@@ -364,6 +374,34 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             // logged). Disconnecting here cancels those coroutines cleanly so nothing is left to die.
             try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
         }
+    }
+
+    /** Ends a sign-in that has not got anywhere: no answer to the password within 90 seconds
+     *  (the network or Steam never replied), or no approval within five minutes. */
+    private void startSignInWatchdog() {
+        signInStartedAt = System.currentTimeMillis();
+        Thread w = new Thread(() -> {
+            while (running && !doneEmitted && refreshToken == null) {
+                try { Thread.sleep(1000L); } catch (InterruptedException e) { return; }
+                long now = System.currentTimeMillis();
+                long asked = approvalStartedAt, started = signInStartedAt;
+                String why = null;
+                if (asked != 0 && now - asked > APPROVAL_MS) {
+                    why = "auth error: [Expired] the sign-in was not approved in time";
+                } else if (asked == 0 && started != 0 && now - started > SIGN_IN_REPLY_MS) {
+                    why = "Could not connect to Steam (no reply in " + SIGN_IN_REPLY_MS / 1000 + " s)";
+                }
+                if (why != null && refreshToken == null) {
+                    Log.w(TAG, "Sign-in watchdog: " + why);
+                    done(why);
+                    running = false;
+                    try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
+                    return;
+                }
+            }
+        }, "SteamSignInWatchdog");
+        w.setDaemon(true);
+        w.start();
     }
 
     private void onConnected(ConnectedCallback cb) {
@@ -402,12 +440,22 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             details.deviceFriendlyName = "Rimverse Mobile";   // what the Steam app shows when asked to approve
             details.authenticator = new PushAuthenticator();
 
-            session = new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
+            // Bounded: on a silent connection this answer never comes, and the callback loop waits on it.
+            session = new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details)
+                    .get(AUTH_CALL_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
             pendingAuth = session;
+            signInStartedAt = 0;                              // Steam took the password
+            approvalStartedAt = System.currentTimeMillis();
             progress("Approve the sign-in in your Steam Mobile app...");
             finishAuth(session.pollingWaitForResult().get());
         } catch (Throwable t) {
             Log.e(TAG, "Auth failed", t);
+            if (t instanceof java.util.concurrent.TimeoutException) {
+                done("Could not connect to Steam (no reply to the sign-in)");
+                running = false;
+                try { steamClient.disconnect(); } catch (Throwable ignored) {}
+                return;
+            }
             // A CancellationException here = the CM connection DROPPED while we waited for the Steam
             // Mobile approval (e.g. the user briefly switched to the Steam app to approve), NOT a real
             // auth failure (wrong password / declined). Treat it as a transient drop: keep `running`
@@ -473,9 +521,12 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
                 || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS && pendingAuth == null)
-                || (refreshToken == null && authResumes >= MAX_AUTH_RESUMES)) {
+                || (refreshToken == null && authResumes >= MAX_AUTH_RESUMES)
+                || (refreshToken == null && pendingAuth == null && ++connectFailures > MAX_CONNECT_FAILURES)) {
             running = false;
-            if (!downloadCompleted && !cb.isUserInitiated()) {
+            if (!downloadCompleted && !cb.isUserInitiated() && refreshToken == null && pendingAuth == null) {
+                done("Could not connect to Steam (connection lost " + connectFailures + " times)");
+            } else if (!downloadCompleted && !cb.isUserInitiated()) {
                 done("connection lost; gave up after " + downloadAttempts + " attempt(s). "
                         + (lastError != null ? describe(lastError) : ""));
             }
