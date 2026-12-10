@@ -5,7 +5,7 @@
     android:background="@color/pd_ground">
 
     <ImageView android:id="@+id/pd_hero" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="centerCrop" android:src="@drawable/pd_hero_fallback" android:importantForAccessibility="no" />
+        android:scaleType="centerCrop" android:src="@drawable/pd_bg_planet" android:importantForAccessibility="no" />
     <View android:id="@+id/pd_scrim" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/pd_scrim_land" />
     <!-- Under a page (Colonies, Mods, Settings) the art dims, so the lists read clearly. -->
     <View android:id="@+id/pd_dim" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#C70D0C0B" android:visibility="gone" />

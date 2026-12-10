@@ -189,6 +189,15 @@ public class PremiumActivity extends AppCompatActivity {
         View update = findViewById(R.id.pd_update);
         if (update != null && !home) update.setVisibility(View.GONE);
         findViewById(R.id.pd_dim).setVisibility(home ? View.GONE : View.VISIBLE);
+        // Pages sit on frosted glass: the same art, blurred, under a lighter dim.
+        ImageView heroView = findViewById(R.id.pd_hero);
+        if (heroBitmap == null) {
+            heroView.setImageResource(home ? R.drawable.pd_bg_planet : R.drawable.pd_bg_planet_blur);
+        } else if (android.os.Build.VERSION.SDK_INT >= 31) {
+            heroView.setRenderEffect(home ? null : android.graphics.RenderEffect.createBlurEffect(
+                    PdUi.dp(this, 28), PdUi.dp(this, 28), android.graphics.Shader.TileMode.CLAMP));
+        }
+        findViewById(R.id.pd_dim).setBackgroundColor(0x8C0D0C0B);
         android.widget.FrameLayout holder = findViewById(R.id.pd_page);
         holder.removeAllViews();
         colonies = null;
@@ -367,7 +376,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (hero != null) heroView.setImageBitmap(hero);
         else {
             // The glow alone fills the whole screen: cut at the art's height it would end in a hard edge.
-            heroView.setImageResource(R.drawable.pd_hero_fallback);
+            heroView.setImageResource(R.drawable.pd_bg_planet);   // trial art (fan wallpaper): needs permission or our own before release
             // The scrim over it stretches too, or its fade would stop in a line at the art's height.
             fillHeight(heroView);
             fillHeight(findViewById(R.id.pd_scrim));
