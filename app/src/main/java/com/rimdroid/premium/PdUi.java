@@ -98,6 +98,10 @@ final class PdUi {
         return t;
     }
 
+    /** One corner for every button (Play, primary, ghost, icon, rail item, field), one for every
+     *  card, sheet and the rail. Small labels (badges, chips, switches) are fully round. */
+    static final float BUTTON_RADIUS = 16, CARD_RADIUS = 22;
+
     static GradientDrawable rounded(int fill, int stroke, Context c, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
@@ -108,7 +112,7 @@ final class PdUi {
 
     /** The glass card every list and group sits on. */
     static Drawable card(Context c) {
-        return rounded(GLASS, GLASS_STROKE, c, 20);
+        return rounded(GLASS, GLASS_STROKE, c, CARD_RADIUS);
     }
 
     static Drawable pressable(Context c, Drawable content, float radiusDp) {
@@ -118,11 +122,12 @@ final class PdUi {
 
     /** A 44 dp ghost button: secondary actions in an action bar. */
     static TextView ghostButton(Context c, CharSequence label, View.OnClickListener onClick) {
-        TextView b = text(c, label, 14, 600, TEXT);
+        // Same type as the primary button: side by side, the two read as one pair.
+        TextView b = oneLine(text(c, label, 15, 700, TEXT));
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        b.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         b.setMinWidth(dp(c, 44));
-        b.setBackground(pressable(c, rounded(GLASS, GLASS_STROKE, c, 14), 14));
+        b.setBackground(pressable(c, rounded(GLASS, GLASS_STROKE, c, BUTTON_RADIUS), BUTTON_RADIUS));
         b.setClickable(true);
         b.setFocusable(true);
         b.setOnClickListener(onClick);
@@ -131,9 +136,9 @@ final class PdUi {
 
     /** The one amber action of a page. */
     static TextView primaryButton(Context c, CharSequence label, View.OnClickListener onClick) {
-        TextView b = text(c, label, 16, 700, ON_PRIMARY);
+        TextView b = oneLine(text(c, label, 15, 700, ON_PRIMARY));
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(c, 22), 0, dp(c, 22), 0);
+        b.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         b.setBackground(c.getDrawable(R.drawable.pd_play));
         b.setClickable(true);
         b.setFocusable(true);
@@ -217,9 +222,16 @@ final class PdUi {
         row.setPadding(dp(c, 16), dp(c, 8), dp(c, 12), dp(c, 8));
         LinearLayout texts = new LinearLayout(c);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(oneLine(text(c, title, 15, 500, TEXT)));
+        // Two lines before an ellipsis: on a small phone a name like "Performance overlay" or
+        // "RimWorld Mobile UI" wraps instead of losing its end.
+        TextView t = text(c, title, 15, 500, TEXT);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        texts.addView(t);
         if (subtitle != null) {
-            TextView s = oneLine(text(c, subtitle, 12, 400, MUTED));
+            TextView s = text(c, subtitle, 12, 400, MUTED);
+            s.setMaxLines(2);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             s.setPadding(0, dp(c, 3), 0, 0);
             s.setTag("subtitle");
             texts.addView(s);

@@ -88,7 +88,9 @@ final class ModsPage {
         slp.topMargin = PdUi.dp(c, 12);
         slp.setMarginStart(PdUi.dp(c, 6));
         left.addView(status, slp);
-        main.addView(left, port ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(0, -1, 1.25f));
+        // A small phone on its side: an even split, so the two buttons keep their labels whole.
+        boolean small = c.getResources().getConfiguration().screenWidthDp < 720;
+        main.addView(left, port ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(0, -1, small ? 1f : 1.25f));
 
         // Getting more mods.
         TextView browse = PdUi.ghostButton(c, c.getString(R.string.pd_m_browse), v -> host.openWorkshop(null));
@@ -103,6 +105,7 @@ final class ModsPage {
             main.addView(hint, hlp);
             LinearLayout bar = new LinearLayout(c);
             bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setBaselineAligned(false);   // else the two labels' baselines push one button down
             bar.addView(browse, new LinearLayout.LayoutParams(0, h, 1f));
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, h, 1f);
             plp.setMarginStart(PdUi.dp(c, 10));
@@ -126,13 +129,14 @@ final class ModsPage {
             right.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
             LinearLayout bar = new LinearLayout(c);
             bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setBaselineAligned(false);   // else the two labels' baselines push one button down
             bar.addView(browse, new LinearLayout.LayoutParams(0, h, 1f));
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, h, 1f);
             plp.setMarginStart(PdUi.dp(c, 10));
             bar.addView(paste, plp);
             right.addView(bar, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, -1, 1f);
-            rlp.setMarginStart(PdUi.dp(c, 40));
+            rlp.setMarginStart(PdUi.dp(c, small ? 20 : 40));
             main.addView(right, rlp);
         }
 

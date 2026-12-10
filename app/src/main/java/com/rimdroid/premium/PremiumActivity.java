@@ -200,6 +200,10 @@ public class PremiumActivity extends AppCompatActivity {
         findViewById(R.id.pd_dim).setBackgroundColor(0x590D0C0B);
         android.widget.FrameLayout holder = findViewById(R.id.pd_page);
         holder.removeAllViews();
+        // A tablet held upright: pages keep a phone-like column (names stay near their switches).
+        int wide = getResources().getConfiguration().screenWidthDp;
+        int side = PdUi.portrait(this) && wide > 720 ? PdUi.dp(this, (wide - 40 - 680) / 2f) : 0;
+        holder.setPadding(side, 0, side, 0);
         colonies = null;
         mods = null;
         if (home) {

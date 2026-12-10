@@ -168,6 +168,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBaselineAligned(false);
         ImageView more = PdUi.iconButton(this, R.drawable.ic_pd_more, getString(R.string.pd_more), this::showMore);
         bar.addView(more, new LinearLayout.LayoutParams(h, h));
 
@@ -196,6 +197,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBaselineAligned(false);
         bar.setVisibility(View.GONE);
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);

@@ -17,7 +17,7 @@
             <TextView style="@style/PdText" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginStart="10dp" android:text="@string/pd_brand" android:textSize="14sp" android:textFontWeight="700" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/w_info" android:layout_width="440dp" android:layout_height="wrap_content" android:layout_gravity="bottom|start" android:layout_marginStart="@dimen/pd_edge" android:layout_marginBottom="40dp" android:orientation="vertical">
+        <LinearLayout android:id="@+id/w_info" android:layout_width="@dimen/pd_w_info_width" android:layout_height="wrap_content" android:layout_gravity="bottom|start" android:layout_marginStart="@dimen/pd_edge" android:layout_marginBottom="40dp" android:orientation="vertical">
             <TextView android:id="@+id/w_label" style="@style/PdText.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp" android:visibility="gone" />
             <LinearLayout android:id="@+id/w_percent_row" android:layout_width="wrap_content" android:layout_height="wrap_content"

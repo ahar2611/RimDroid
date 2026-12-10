@@ -91,7 +91,7 @@ final class Sheet {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         // Solid: on a dark card even a 5% see-through shows the buttons underneath.
-        card.setBackground(PdUi.rounded(PdUi.SHEET, PdUi.GLASS_STROKE, a, 20));
+        card.setBackground(PdUi.rounded(PdUi.SHEET, PdUi.GLASS_STROKE, a, PdUi.CARD_RADIUS));
         card.setClipToOutline(true);
         boolean headed = title != null || message != null;
         card.setPadding(0, PdUi.dp(a, headed ? 18 : 8), 0, PdUi.dp(a, confirm != null ? 16 : 8));
@@ -142,6 +142,7 @@ final class Sheet {
         if (confirm != null) {
             LinearLayout bar = new LinearLayout(a);
             bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setBaselineAligned(false);
             bar.setPadding(PdUi.dp(a, 16), PdUi.dp(a, 6), PdUi.dp(a, 16), 0);
             if (!single) {
                 TextView cancel = PdUi.ghostButton(a, a.getString(android.R.string.cancel), v -> d.dismiss());
@@ -153,7 +154,6 @@ final class Sheet {
                 go.setTextColor(PdUi.WARN);
             } else {
                 go = PdUi.primaryButton(a, confirm, null);
-                go.setTextSize(15);
             }
             go.setOnClickListener(v -> {
                 d.dismiss();

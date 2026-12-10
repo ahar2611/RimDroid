@@ -22,6 +22,8 @@
     <color name="pd_info">#7CC4E8</color>
 
     <dimen name="pd_edge">24dp</dimen>
+    <!-- Landscape welcome text column: it must end before the sign-in panel (268 dp) on a small phone. -->
+    <dimen name="pd_w_info_width">300dp</dimen>
     <dimen name="pd_rail_button">52dp</dimen>
     <dimen name="pd_play_height">64dp</dimen>
     <dimen name="pd_play_width">210dp</dimen>
@@ -45,6 +47,10 @@
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="PdText.Label">
+        <!-- A soft shade under the text: readable even where it crosses the planet's bright edge
+             (short screens put the two closer together). -->
+        <item name="android:shadowColor">#B3000000</item>
+        <item name="android:shadowRadius">14</item>
         <item name="android:textSize">11sp</item>
         <item name="android:textFontWeight">600</item>
         <item name="android:letterSpacing">0.14</item>
@@ -52,6 +58,10 @@
         <item name="android:textColor">@color/pd_text_muted</item>
     </style>
     <style name="PdText.Hero">
+        <!-- A soft shade under the text: readable even where it crosses the planet's bright edge
+             (short screens put the two closer together). -->
+        <item name="android:shadowColor">#B3000000</item>
+        <item name="android:shadowRadius">14</item>
         <item name="android:textSize">48sp</item>
         <item name="android:textFontWeight">800</item>
         <item name="android:letterSpacing">-0.025</item>
@@ -62,6 +72,10 @@
         <item name="android:letterSpacing">-0.02</item>
     </style>
     <style name="PdText.Meta">
+        <!-- A soft shade under the text: readable even where it crosses the planet's bright edge
+             (short screens put the two closer together). -->
+        <item name="android:shadowColor">#B3000000</item>
+        <item name="android:shadowRadius">14</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/pd_text_muted</item>
         <item name="android:fontFeatureSettings">tnum</item>

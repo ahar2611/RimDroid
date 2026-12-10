@@ -151,7 +151,7 @@ public final class HomeModel {
                 .replace("&apos;", "'").replace("&amp;", "&");
     }
 
-    /** "12 min ago", "3 h ago", "Yesterday", "4 days ago". */
+    /** "12 min ago", "3 h ago", "Yesterday", "4 days ago"; past a month, the date ("3 Mar 2024"). */
     public static String ago(long then, long now) {
         long min = Math.max(0, (now - then) / 60000L);
         if (min < 1) return "Just now";
@@ -160,6 +160,11 @@ public final class HomeModel {
         if (h < 24) return h + " h ago";
         long d = h / 24;
         if (d == 1) return "Yesterday";
-        return d + " days ago";
+        if (d < 31) return d + " days ago";
+        java.util.Calendar a = java.util.Calendar.getInstance(), b = java.util.Calendar.getInstance();
+        a.setTimeInMillis(then);
+        b.setTimeInMillis(now);
+        String pattern = a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) ? "d MMM" : "d MMM yyyy";
+        return new java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(new java.util.Date(then));
     }
 }

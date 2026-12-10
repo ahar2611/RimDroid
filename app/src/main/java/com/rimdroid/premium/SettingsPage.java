@@ -238,7 +238,7 @@ final class SettingsPage {
             name.setGravity(android.view.Gravity.CENTER);
             name.setPadding(0, PdUi.dp(c, 6), 0, 0);
             tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
-            tile.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 14));
+            tile.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), PdUi.BUTTON_RADIUS));
             tile.setClickable(true);
             tile.setContentDescription(AppIcon.LABELS[i]);
             tile.setOnClickListener(v -> {

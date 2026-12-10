@@ -49,7 +49,6 @@ final class ColoniesPage {
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView cloud = PdUi.ghostButton(c, c.getString(R.string.pd_c_cloud), v -> host.openClassic("cloud_saves"));
         cloud.setTextSize(13);
-        cloud.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, c, 100), 100));
         header.addView(cloud, new LinearLayout.LayoutParams(-2, PdUi.dp(c, 38)));
         // The manual Steam Cloud screen is still the classic one: only in Developer mode until
         // cloud sync runs by itself.
@@ -86,15 +85,18 @@ final class ColoniesPage {
         LinearLayout bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBaselineAligned(false);
+        // One height for the whole bar, like every other pair of buttons in the launcher.
+        int bh = c.getResources().getDimensionPixelSize(R.dimen.pd_play_height);
         bar.addView(PdUi.ghostButton(c, c.getString(R.string.pd_c_import), v -> host.pickSaveToImport()),
-                new LinearLayout.LayoutParams(-2, PdUi.dp(c, 44)));
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, PdUi.dp(c, 44));
+                new LinearLayout.LayoutParams(-2, bh));
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, bh);
         gap.setMarginStart(PdUi.dp(c, 8));
         bar.addView(PdUi.ghostButton(c, c.getString(R.string.pd_c_backups), this::showBackups), gap);
-        bar.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                port ? PdUi.dp(c, 140) : c.getResources().getDimensionPixelSize(R.dimen.pd_play_width),
-                c.getResources().getDimensionPixelSize(R.dimen.pd_play_height));
+        // Portrait: Play takes whatever the two leave, so it fits on a small phone too.
+        if (!port) bar.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        LinearLayout.LayoutParams plp = port ? new LinearLayout.LayoutParams(0, bh, 1f)
+                : new LinearLayout.LayoutParams(c.getResources().getDimensionPixelSize(R.dimen.pd_play_width), bh);
         plp.setMarginStart(PdUi.dp(c, 10));
         bar.addView(PdUi.primaryButton(c, c.getString(R.string.pd_play), v -> host.play()), plp);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, -2);
@@ -128,11 +130,13 @@ final class ColoniesPage {
         empty.setVisibility(saves.isEmpty() ? View.VISIBLE : View.GONE);
         boolean port = PdUi.portrait(c);
         long now = System.currentTimeMillis();
+        // A tablet on its side: cards keep a card's shape instead of growing to the full height.
+        boolean tall = c.getResources().getConfiguration().screenHeightDp > 560;
         for (int i = 0; i < saves.size(); i++) {
             View card = card(saves.get(i), i == 0, now, port);
             LinearLayout.LayoutParams lp = port
                     ? new LinearLayout.LayoutParams(-1, PdUi.dp(c, 104))
-                    : new LinearLayout.LayoutParams(PdUi.dp(c, 232), -1, 1f);
+                    : new LinearLayout.LayoutParams(PdUi.dp(c, 232), tall ? PdUi.dp(c, 340) : -1, 1f);
             if (i > 0) {
                 if (port) lp.topMargin = PdUi.dp(c, 10);
                 else lp.setMarginStart(PdUi.dp(c, 14));
@@ -144,9 +148,9 @@ final class ColoniesPage {
     private View card(SaveFiles.Save s, boolean latest, long now, boolean port) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(port ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        card.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, 0, c, 20), 20));
+        card.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, 0, c, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
         // Drawn over the art too: the edge (amber for the save Home continues) frames the whole card.
-        android.graphics.drawable.GradientDrawable edge = PdUi.rounded(0, 0, c, 20);
+        android.graphics.drawable.GradientDrawable edge = PdUi.rounded(0, 0, c, PdUi.CARD_RADIUS);
         edge.setStroke(PdUi.dp(c, latest ? 2 : 1), latest ? PdUi.AMBER : PdUi.GLASS_STROKE);
         card.setForeground(edge);
         card.setClipToOutline(true);
