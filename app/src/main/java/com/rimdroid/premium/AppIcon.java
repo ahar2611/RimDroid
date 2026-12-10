@@ -1,8 +1,12 @@
 package com.rimdroid.premium;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Looper;
 
 /**
  * The home-screen icon's colour. Android can't recolour an app icon at run time, so each colour is
@@ -41,17 +45,28 @@ final class AppIcon {
         return c.getResources().getIdentifier("ic_launcher_" + id, "mipmap", c.getPackageName());
     }
 
-    /** Switches the home-screen icon. The new entry goes on before the old one goes off, so the app
-     *  always has one; DONT_KILL_APP keeps the launcher open. */
-    static void set(Context c, String id) {
-        if (id.equals(current(c))) return;
-        PackageManager pm = c.getPackageManager();
-        pm.setComponentEnabledSetting(alias(c, id), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+    /** Switches the home-screen icon. Android closes a task whose first screen came from an entry
+     *  that is switched off, so the app reopens itself from the new entry first (on Settings), then
+     *  switches the others off once the old task is gone. */
+    static void set(Activity a, String id) {
+        if (id.equals(current(a))) return;
+        Context app = a.getApplicationContext();
+        PackageManager pm = app.getPackageManager();
+        pm.setComponentEnabledSetting(alias(app, id), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP);
-        for (String other : IDS) {
-            if (other.equals(id)) continue;
-            pm.setComponentEnabledSetting(alias(c, other), PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP);
-        }
+        PremiumActivity.openPageOnReturn(PremiumActivity.PAGE_SETTINGS);
+        a.startActivity(new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(alias(app, id))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+        a.overridePendingTransition(0, 0);
+        a.finishAndRemoveTask();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            for (String other : IDS) {
+                if (other.equals(id)) continue;
+                pm.setComponentEnabledSetting(alias(app, other), PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP);
+            }
+        }, 600);
     }
 }

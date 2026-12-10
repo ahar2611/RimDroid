@@ -76,6 +76,9 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_welcome);
+        int brandIcon = AppIcon.mipmap(this, AppIcon.current(this));
+        android.widget.ImageView brand = findViewById(R.id.pd_brand_icon);
+        if (brand != null && brandIcon != 0) brand.setImageResource(brandIcon);
         landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         preview = getIntent().getBooleanExtra(EXTRA_PREVIEW, false);
         signInOnly = getIntent().getBooleanExtra(EXTRA_SIGN_IN, false);

@@ -217,9 +217,7 @@ final class SettingsPage {
             tile.setOnClickListener(v -> {
                 sheet.dismiss();
                 if (id.equals(current)) return;
-                AppIcon.set(c, id);
-                PdUi.setValue(row, AppIcon.label(id));
-                host.say(c.getString(R.string.pd_set_icon_done));
+                AppIcon.set(host, id);   // reopens the app from the new icon, on Settings
             });
             android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams(
                     android.widget.GridLayout.spec(i / cols), android.widget.GridLayout.spec(i % cols, 1f));
@@ -245,12 +243,30 @@ final class SettingsPage {
         list.show();
     }
 
+    /** License files are wrapped at 80 columns for a terminal: join each paragraph's lines so the
+     *  phone wraps them itself. Table-like lines (column gaps, rules, list items) stay as they are. */
+    static String unwrap(String text) {
+        StringBuilder sb = new StringBuilder();
+        String prev = null;
+        for (String line : text.replace("\r", "").split("\n", -1)) {
+            boolean keep = line.isEmpty() || line.contains("  ") || line.startsWith("-") || line.startsWith("=")
+                    || line.startsWith("*") || line.startsWith("\t");
+            if (prev != null) {
+                boolean prevKeep = prev.isEmpty() || prev.contains("  ") || prev.startsWith("-") || prev.startsWith("=");
+                sb.append(!keep && !prevKeep ? " " : "\n");
+            }
+            sb.append(keep ? line : line.trim());
+            prev = line;
+        }
+        return sb.toString();
+    }
+
     private String readLicense(String name) {
         try (java.io.InputStream in = c.getAssets().open("licenses/" + name)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toString("UTF-8").trim();
+            return unwrap(out.toString("UTF-8").trim());
         } catch (java.io.IOException e) {
             return name;
         }

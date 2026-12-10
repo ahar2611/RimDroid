@@ -16,9 +16,9 @@
         <LinearLayout android:id="@+id/pd_brand" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical"
             android:layout_gravity="top|start" android:layout_marginStart="20dp" android:layout_marginTop="16dp">
-            <TextView style="@style/PdText" android:layout_width="28dp" android:layout_height="28dp" android:background="@drawable/pd_brand"
-                android:gravity="center" android:text="R" android:textSize="15sp" android:textFontWeight="800" android:textColor="@color/pd_on_amber"
-                android:importantForAccessibility="no" />
+            <!-- The app's own icon, in the colour picked in Settings (set in PremiumActivity). -->
+            <ImageView android:id="@+id/pd_brand_icon" android:layout_width="30dp" android:layout_height="30dp"
+                android:src="@mipmap/ic_launcher_midnight" android:importantForAccessibility="no" />
             <TextView android:id="@+id/pd_brand_name" style="@style/PdText" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginStart="10dp" android:text="@string/pd_brand" android:textSize="14sp" android:textFontWeight="700" />
         </LinearLayout>
