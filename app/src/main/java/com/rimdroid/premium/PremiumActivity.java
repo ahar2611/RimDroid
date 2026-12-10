@@ -449,25 +449,29 @@ public class PremiumActivity extends AppCompatActivity {
         row.removeAllViews();
         int size = Math.round(30 * density);
         for (String name : names) {
-            TextView t = new TextView(ctx);
+            android.widget.ImageView t = new android.widget.ImageView(ctx);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
             lp.setMarginEnd(Math.round(4 * density));
             t.setLayoutParams(lp);
-            t.setGravity(Gravity.CENTER);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            int pad = Math.round(7 * density);
+            t.setPadding(pad, pad, pad, pad);
             t.setContentDescription(name);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.OVAL);
             bg.setColor(0x14FFFFFF);
             bg.setStroke(Math.round(density), 0x1AFFFFFF);
             t.setBackground(bg);
+            // Our own drawings of the expansions' marks (Keyline style), each in its colour.
+            int icon, tint;
             switch (name) {
-                case "Royalty": t.setText("♛"); t.setTextColor(0xFFE8C24A); break;
-                case "Ideology": t.setText("♨"); t.setTextColor(0xFFE88A7A); break;
-                case "Biotech": t.setText("⬡"); t.setTextColor(0xFF6CC0CF); break;
-                case "Anomaly": t.setText("◆"); t.setTextColor(0xFFB0CD74); break;
-                default: t.setText("✦"); t.setTextColor(0xFFB49AF0); break;
+                case "Royalty": icon = R.drawable.ic_dlc_royalty; tint = 0xFFE8C95A; break;
+                case "Ideology": icon = R.drawable.ic_dlc_ideology; tint = 0xFFE8675F; break;
+                case "Biotech": icon = R.drawable.ic_dlc_biotech; tint = 0xFF5FB3B8; break;
+                case "Anomaly": icon = R.drawable.ic_dlc_anomaly; tint = 0xFFA9BA7C; break;
+                default: icon = R.drawable.ic_dlc_odyssey; tint = 0xFF9B7FD1; break;
             }
+            t.setImageResource(icon);
+            t.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
             row.addView(t);
         }
     }
