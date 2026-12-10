@@ -152,14 +152,16 @@ final class Sheet {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int width = Math.min(PdUi.dp(a, 380),
-                    a.getResources().getDisplayMetrics().widthPixels - PdUi.dp(a, 40));
+            // Portrait: a little wider and lower than the page's own bars, so no corner of a
+            // button underneath peeks out past the sheet's rounded corners.
+            int screen = a.getResources().getDisplayMetrics().widthPixels;
+            int width = port ? screen - PdUi.dp(a, 16) : Math.min(PdUi.dp(a, 380), screen - PdUi.dp(a, 40));
             w.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
             w.setGravity(port ? Gravity.BOTTOM : Gravity.CENTER);
             WindowManager.LayoutParams lp = w.getAttributes();
             // Portrait: over the bottom bar, flush with its lower edge, where the thumb is. Covering
             // the bar whole looks deliberate; a sheet that stops halfway across it does not.
-            lp.y = port ? PdUi.dp(a, 18) : 0;
+            lp.y = port ? PdUi.dp(a, 8) : 0;
             lp.dimAmount = 0.55f;
             w.setAttributes(lp);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
