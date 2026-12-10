@@ -617,6 +617,8 @@ In the cloud: %2$s
     <!-- Premium pages: Colonies, Mods, Settings, Developer mode -->
     <string name="pd_c_title">Colonies</string>
     <string name="pd_c_synced">synced %1$s</string>
+    <string name="pd_c_kept_cloud">%1$s (Steam Cloud copy)</string>
+    <string name="pd_c_kept_phone">%1$s (this phone\'s copy)</string>
     <string name="pd_cloud_pulling">Getting your latest saves from Steam Cloud…</string>
     <string name="pd_cloud_rejected">Sign in to Steam again to keep your saves in sync</string>
     <plurals name="pd_cloud_pushed">

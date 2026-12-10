@@ -140,6 +140,39 @@ final class SaveFiles {
         }
     }
 
+    /** Where a sync's kept copy came from: shown in Backups, and such copies are never pruned. */
+    static final String FROM_PHONE = "phone", FROM_CLOUD = "Steam Cloud";
+
+    /**
+     * Steam Cloud sync: the version that lost (this phone's or the cloud's) goes into the backups
+     * under "name · from · date", where the automatic clean-up never removes it. Null on failure.
+     */
+    static File keepCopy(GameInstance gi, File save, String baseName, String from) {
+        File dir = backupsDir(gi);
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        String stamp = new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US).format(new Date(save.lastModified()));
+        String base = baseName.endsWith(".rws") ? baseName.substring(0, baseName.length() - 4) : baseName;
+        File dest = new File(dir, base + " · " + from + " · " + stamp + ".rws");
+        for (int n = 2; dest.exists(); n++) dest = new File(dir, base + " · " + from + " · " + stamp + " (" + n + ").rws");
+        try {
+            copy(save, dest);
+            dest.setLastModified(save.lastModified());
+            if (dest.length() != save.length()) throw new java.io.IOException("short copy");
+            return dest;
+        } catch (Exception e) {
+            dest.delete();
+            return null;
+        }
+    }
+
+    /** "phone" or "Steam Cloud" for a copy that {@link #keepCopy} made, else null. */
+    static String keptFrom(File backup) {
+        String n = backup.getName();
+        if (n.contains(" · " + FROM_PHONE + " · ")) return FROM_PHONE;
+        if (n.contains(" · " + FROM_CLOUD + " · ")) return FROM_CLOUD;
+        return null;
+    }
+
     /** "Delete": the save goes to the backups, where it can be restored. */
     static boolean remove(GameInstance gi, File save) {
         File copy = backUp(gi, save);
@@ -196,7 +229,9 @@ final class SaveFiles {
     }
 
     private static void prune(File dir) {
-        File[] fs = dir.listFiles((d, n) -> n.endsWith(".rws"));
+        // Copies kept by Steam Cloud sync are never cleaned up: they may be the only one of a version.
+        File[] fs = dir.listFiles((d, n) -> n.endsWith(".rws")
+                && !n.contains(" · " + FROM_PHONE + " · ") && !n.contains(" · " + FROM_CLOUD + " · "));
         if (fs == null || fs.length <= KEEP_BACKUPS) return;
         Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         for (int i = KEEP_BACKUPS; i < fs.length; i++) fs[i].delete();

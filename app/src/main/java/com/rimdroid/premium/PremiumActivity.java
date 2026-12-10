@@ -505,7 +505,7 @@ public class PremiumActivity extends AppCompatActivity {
         GameInstance gi = model == null ? null : model.instance;
         if (gi == null || !name.equals(gi.getName())) return;
         new Thread(() -> {
-            CloudSync.Result r = CloudSync.push(getApplicationContext(), gi, 90_000);
+            CloudSync.Result r = CloudSync.sync(getApplicationContext(), gi, 120_000);
             ui.post(() -> {
                 if (isFinishing()) return;
                 if (r.rejected) say(getString(R.string.pd_cloud_rejected));
