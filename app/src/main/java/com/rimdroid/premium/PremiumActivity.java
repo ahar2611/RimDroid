@@ -197,7 +197,7 @@ public class PremiumActivity extends AppCompatActivity {
             heroView.setRenderEffect(home ? null : android.graphics.RenderEffect.createBlurEffect(
                     PdUi.dp(this, 28), PdUi.dp(this, 28), android.graphics.Shader.TileMode.CLAMP));
         }
-        findViewById(R.id.pd_dim).setBackgroundColor(0x8C0D0C0B);
+        findViewById(R.id.pd_dim).setBackgroundColor(0x590D0C0B);
         android.widget.FrameLayout holder = findViewById(R.id.pd_page);
         holder.removeAllViews();
         colonies = null;
