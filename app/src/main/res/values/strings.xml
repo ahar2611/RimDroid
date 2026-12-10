@@ -761,7 +761,7 @@ In the cloud: %2$s
     <string name="pd_s_ideology">Beliefs, rituals and relics</string>
     <string name="pd_s_biotech">Children, genes and mechanoids</string>
     <string name="pd_s_anomaly">Dark horrors and the monolith</string>
-    <string name="pd_s_odyssey">Gravships and journeys to new worlds</string>
+    <string name="pd_s_odyssey">Gravships and new worlds</string>
     <string name="pd_s_workshop">Steam Workshop</string>
     <string name="pd_s_workshop_meta">Thousands of mods made by players. Pick the ones you like and they\'re added to your game, switched on and sorted.</string>
     <string name="pd_s_browse">Browse the Workshop</string>
