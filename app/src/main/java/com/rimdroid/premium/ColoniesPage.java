@@ -98,7 +98,7 @@ final class ColoniesPage {
         LinearLayout.LayoutParams plp = port ? new LinearLayout.LayoutParams(0, bh, 1f)
                 : new LinearLayout.LayoutParams(c.getResources().getDimensionPixelSize(R.dimen.pd_play_width), bh);
         plp.setMarginStart(PdUi.dp(c, 10));
-        bar.addView(PdUi.primaryButton(c, c.getString(R.string.pd_play), v -> host.play()), plp);
+        bar.addView(PdUi.playButton(c, c.getString(R.string.pd_play), v -> host.play()), plp);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, -2);
         barLp.topMargin = PdUi.dp(c, 16);
         root.addView(bar, barLp);

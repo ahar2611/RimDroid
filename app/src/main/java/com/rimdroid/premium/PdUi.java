@@ -165,6 +165,28 @@ final class PdUi {
         return b;
     }
 
+    /** Play, wherever it appears: the play mark beside the word, like Home's. */
+    static LinearLayout playButton(Context c, CharSequence label, View.OnClickListener onClick) {
+        LinearLayout b = new LinearLayout(c);
+        b.setOrientation(LinearLayout.HORIZONTAL);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(c, 16), 0, dp(c, 16), 0);
+        b.setBackground(c.getDrawable(R.drawable.pd_play));
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(R.drawable.ic_pd_play);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        b.addView(icon, new LinearLayout.LayoutParams(dp(c, 20), dp(c, 20)));
+        TextView t = oneLine(text(c, label, 15, 700, ON_PRIMARY));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.setMarginStart(dp(c, 10));
+        b.addView(t, tlp);
+        b.setContentDescription(label);
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
     /** A square glass icon button ("…"). */
     static ImageView iconButton(Context c, int icon, CharSequence description, View.OnClickListener onClick) {
         ImageView b = new ImageView(c);
