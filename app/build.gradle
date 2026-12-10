@@ -96,6 +96,7 @@ android {
     sourceSets {
         main {
             assets.srcDirs += "$buildDir/harmony/assets"
+            assets.srcDirs += "$buildDir/notices/assets"   // Settings > Licenses (copyNotices)
             if (dotnetEngineEnabled) {
                 assets.srcDirs += "$buildDir/dotnet/assets"
                 assets.srcDirs += "src/dotnet/assets"   // RimDroidClrHooks.dll (tools/rimworld17/build_clrhooks.sh)
@@ -189,6 +190,15 @@ tasks.register("fetchHarmony") {
     }
 }
 preBuild.dependsOn fetchHarmony
+
+// Settings > Licenses shows NOTICE and the license texts in LICENSES/ (MIT and OFL ask for their
+// notice to travel with the app, e.g. Keyline Icons and the Inter typeface).
+tasks.register("copyNotices", Copy) {
+    from(rootProject.file("NOTICE")) { rename { "NOTICE.txt" } }
+    from(rootProject.file("LICENSES"))
+    into(new File(buildDir, "notices/assets/licenses"))
+}
+preBuild.dependsOn copyNotices
 
 dependencies {
     // Native Unity player (experimental, ":unity" process). Present only when the build asks for it

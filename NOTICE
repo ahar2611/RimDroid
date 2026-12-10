@@ -173,6 +173,18 @@ Donate icon (app/src/main/res/drawable/ic_donate.xml): "Donate" by Edward Boatma
 from the Noun Project, licensed under CC BY 3.0.
 https://thenounproject.com/icon/donate-285/
 
+Keyline Icons (app/src/main/res/drawable/ic_pd_*.xml)  MIT License
+Copyright (c) 2026 Keyline Icons. https://keylineicons.com/
+Full text: LICENSES/Keyline-Icons-MIT.txt
+
+--------------------------------------------------------------------------------
+FONTS
+--------------------------------------------------------------------------------
+
+Inter (app/src/main/res/font/inter_*.ttf)  SIL Open Font License 1.1
+Copyright (c) 2016 The Inter Project Authors. https://github.com/rsms/inter
+Full text: LICENSES/Inter-OFL-1.1.txt
+
 ================================================================================
 Each third-party component remains subject to its own license terms. The links
 above identify the applicable upstream projects and terms; components distributed

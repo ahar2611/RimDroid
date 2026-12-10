@@ -173,7 +173,35 @@ final class SettingsPage {
         ver.setOnClickListener(v -> tapVersion(ver, version));
         PdUi.addRow(g, ver);
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_report), null, v -> host.reportProblem()));
+        PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_licenses), null, v -> showLicenses()));
         addSection(col, R.string.pd_set_about, g);
+    }
+
+    /** The notices the app's parts ask to travel with it (assets/licenses, copied from NOTICE and
+     *  LICENSES/ at build time). */
+    private void showLicenses() {
+        String[][] items = {
+                {c.getString(R.string.pd_lic_all), "NOTICE.txt"},
+                {"Keyline Icons", "Keyline-Icons-MIT.txt"},
+                {"Inter", "Inter-OFL-1.1.txt"},
+        };
+        Sheet list = new Sheet(host, c.getString(R.string.pd_set_licenses));
+        for (String[] it : items) {
+            list.item(it[0], () -> new Sheet(host, it[0]).message(readLicense(it[1]))
+                    .ok(c.getString(R.string.pd_done), null).show());
+        }
+        list.show();
+    }
+
+    private String readLicense(String name) {
+        try (java.io.InputStream in = c.getAssets().open("licenses/" + name)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8").trim();
+        } catch (java.io.IOException e) {
+            return name;
+        }
     }
 
     private void addDeveloper(LinearLayout col) {

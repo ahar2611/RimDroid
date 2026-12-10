@@ -93,15 +93,14 @@ final class Sheet {
             t.setPadding(PdUi.dp(a, 20), 0, PdUi.dp(a, 20), PdUi.dp(a, message != null ? 6 : 10));
             card.addView(t);
         }
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
         if (message != null) {
             TextView m = PdUi.text(a, message, 14, 400, PdUi.MUTED);
             m.setLineSpacing(PdUi.dp(a, 2), 1f);
             m.setPadding(PdUi.dp(a, 20), 0, PdUi.dp(a, 20), PdUi.dp(a, 12));
-            card.addView(m);
+            rows.addView(m);
         }
-
-        LinearLayout rows = new LinearLayout(a);
-        rows.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < labels.size(); i++) {
             int index = i;
             LinearLayout row = new LinearLayout(a);
@@ -121,7 +120,7 @@ final class Sheet {
             });
             rows.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        if (!labels.isEmpty()) {
+        if (rows.getChildCount() > 0) {
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
             sv.setVerticalFadingEdgeEnabled(true);
