@@ -39,6 +39,7 @@ public final class CloudSync {
         boolean rejected;        // the stored session is no longer valid: sign in again
         boolean unsafe;          // a version could not be kept: nothing may be sent up
         int kept;                // versions that lost and were kept in the backups
+        int removed;             // saves deleted from the cloud elsewhere, moved to Backups here
     }
 
     private CloudSync() { }
@@ -111,6 +112,27 @@ public final class CloudSync {
             if (!ok.get()) return r;
 
             CloudSyncState state = CloudSyncState.load(gi.getName());
+            // Deleted from the cloud elsewhere (the PC, or Delete everywhere on another phone): a
+            // copy here that is still the version both sides last agreed on follows the delete into
+            // Backups, or the next push would bring it back. One played on here since stays, and
+            // goes up as a save of its own.
+            for (String name : spike.goneFromCloud()) {
+                File here = new File(saves, name);
+                if (!here.isFile()) { state.forget(name); continue; }
+                String mine = SteamCloudSpike.sha1Hex(here);
+                if (mine != null && state.matches(name, mine)) {
+                    if (SaveFiles.remove(gi, here)) {
+                        state.forget(name);
+                        r.removed++;
+                        Log.i(TAG, "pull: " + name + " was deleted from the cloud; moved to Backups");
+                    } else {
+                        r.unsafe = true;   // still here and still unsynced: nothing may go up
+                    }
+                } else {
+                    state.forget(name);
+                    Log.i(TAG, "pull: " + name + " deleted from the cloud but changed here; kept");
+                }
+            }
             // Saves that already match the cloud: both sides agree on them now.
             for (String name : same) {
                 File here = new File(saves, name);
@@ -186,6 +208,7 @@ public final class CloudSync {
         if (in.rejected || !in.ran || in.unsafe) return in;
         Result out = push(context, gi, idleMs, maxMs);
         out.kept += in.kept;
+        out.removed += in.removed;
         return out;
     }
 
@@ -239,12 +262,35 @@ public final class CloudSync {
             run(spike, idleMs, maxMs);
             if (rejected.get()) { rejected(context, new Result()); return false; }
             boolean done = ok.get() && !spike.batchFailed();
+            // Steam answering is not enough: only a fresh list without the save proves it is gone.
+            if (done) done = Boolean.FALSE.equals(inCloud(acc, name, idleMs, maxMs));
             Log.i(TAG, "delete from the cloud: " + (done ? "done" : "failed"));
             return done;
         } catch (Throwable t) {
             Log.w(TAG, "delete from the cloud failed: " + SteamCloudSpike.redact(t));
             return false;
         }
+    }
+
+    /** Whether the cloud still lists {@code name} as a live save; null when Steam didn't answer. */
+    private static Boolean inCloud(SteamAccount acc, String name, long idleMs, long maxMs)
+            throws InterruptedException {
+        java.util.concurrent.atomic.AtomicReference<Boolean> found = new java.util.concurrent.atomic.AtomicReference<>();
+        SteamCloudSpike spike = SteamCloudSpike.forList(null, null, APP_ID, new SteamCloudSpike.CloudListener() {
+            @Override public void onFileList(java.util.List<SteamCloudSpike.CloudFile> files) {
+                boolean there = false;
+                for (SteamCloudSpike.CloudFile f : files) if (name.equals(f.filename)) there = true;
+                found.set(there);
+            }
+            @Override public java.util.concurrent.CompletableFuture<String> requestSteamGuardCode(boolean previousWrong, String email) {
+                return java.util.concurrent.CompletableFuture.completedFuture(null);
+            }
+            @Override public void onProgress(String message) { }
+            @Override public void onSessionRejected() { }
+            @Override public void onDone(String message) { }
+        }).withSession(acc.accountName, acc.refreshToken);
+        run(spike, idleMs, maxMs);
+        return found.get();
     }
 
     private static Result rejected(Context context, Result r) {

@@ -376,7 +376,9 @@ public class PremiumActivity extends AppCompatActivity {
         if (hero != null) heroView.setImageBitmap(hero);
         else {
             // The glow alone fills the whole screen: cut at the art's height it would end in a hard edge.
-            heroView.setImageResource(R.drawable.pd_bg_planet);   // trial art (fan wallpaper): needs permission or our own before release
+            // Trial art (fan wallpaper): needs permission or our own before release. A page open
+            // behind a refresh (e.g. after a delete) keeps its frosted version.
+            heroView.setImageResource(PAGE_HOME.equals(page) ? R.drawable.pd_bg_planet : R.drawable.pd_bg_planet_blur);
             // The scrim over it stretches too, or its fade would stop in a line at the art's height.
             fillHeight(heroView);
             fillHeight(findViewById(R.id.pd_scrim));
@@ -580,6 +582,7 @@ public class PremiumActivity extends AppCompatActivity {
                 if (isFinishing()) return;
                 if (r.rejected) say(getString(R.string.pd_cloud_rejected));
                 else if (r.moved > 0) say(getResources().getQuantityString(R.plurals.pd_cloud_pushed, r.moved, r.moved));
+                if (r.removed > 0) refreshHome();   // saves deleted elsewhere left: Home's colony may change
                 if (PAGE_COLONIES.equals(page)) showPage(page);   // the "synced" time moved on
             });
         }, "rd-cloud-push").start();

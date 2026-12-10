@@ -174,6 +174,20 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     /** The upload/delete batch hit an error, so a deletion may not have gone through. */
     public boolean batchFailed() { return batchFailed; }
 
+    private volatile java.util.Set<String> gone = java.util.Collections.emptySet();
+
+    /** Names the cloud lists as deleted (or forgotten) and holds no live copy of; set once listed. */
+    public java.util.Set<String> goneFromCloud() { return gone; }
+
+    /** Steam keeps deleted files in the list, marked: only state 0 (persisted) is really there. */
+    private static boolean isLive(AppFileInfo f) {
+        try {
+            return f.getPersistState() == null || f.getPersistState().getNumber() == 0;
+        } catch (Throwable t) {
+            return true;   // an unknown state: treat as there, the safe side (nothing gets removed)
+        }
+    }
+
     /**
      * When the job last moved: a step finished or bytes went over the wire. A caller can wait as long
      * as this keeps moving, and give up only once it stalls, so a big save on slow Wi-Fi isn't cut off.
@@ -343,10 +357,23 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     .get(60, TimeUnit.SECONDS);
 
             List<String> prefixes = list.getPathPrefixes();
-            List<AppFileInfo> files = list.getFiles();
+            // A deleted (or forgotten) file stays in the list with a mark instead of leaving it.
+            // Those are gone as far as every client is concerned: never download, compare or
+            // list them, and tell the caller their names so a copy here can follow the delete.
+            List<AppFileInfo> files = new java.util.ArrayList<>();
+            java.util.Set<String> live = new java.util.HashSet<>();
+            java.util.Set<String> marked = new java.util.HashSet<>();
+            for (AppFileInfo f : list.getFiles()) {
+                if (isLive(f)) { files.add(f); live.add(f.getFilename()); }
+                else marked.add(f.getFilename());
+            }
+            marked.removeAll(live);   // deleted once, uploaded again since: it is there
+            gone = java.util.Collections.unmodifiableSet(marked);
             progress("Cloud changelist #" + list.getCurrentChangeNumber()
-                    + ": " + files.size() + " files, "
+                    + ": " + files.size() + " files"
+                    + (marked.isEmpty() ? "" : (" (+" + marked.size() + " deleted)")) + ", "
                     + prefixes.size() + " path prefixes " + prefixes);
+            for (String n : marked) Log.i(TAG, "marked deleted in the cloud: " + n);
 
             long totalBytes = 0;
             StringBuilder sb = new StringBuilder();
