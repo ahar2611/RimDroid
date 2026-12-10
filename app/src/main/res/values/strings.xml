@@ -770,7 +770,7 @@ In the cloud: %2$s
     <!-- Workshop -->
     <string name="pd_back">Back</string>
     <string name="pd_ws_title">Steam Workshop</string>
-    <string name="pd_ws_hint">Tap the download button on a mod to add it</string>
+    <string name="pd_ws_hint">Tap a mod\'s download button to add it</string>
     <string name="pd_ws_add">Add to download</string>
     <string name="pd_ws_on_list">✓ Added</string>
     <string name="pd_ws_download">Download</string>
