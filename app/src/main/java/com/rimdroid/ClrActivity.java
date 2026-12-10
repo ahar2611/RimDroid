@@ -46,6 +46,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static final int MOD_FLAG_AUTOSAVE     = 1 << 3;
     private static final int MOD_FLAG_IN_GAME      = 1 << 4;
     private static final int MOD_FLAG_HAPTICS      = 1 << 5;
+    // 1 << 6 is taken by pause-on-leave (PR 3).
+    /** The Mobile UI mod sets this while one of the game's text fields has the cursor. */
+    private static final int MOD_FLAG_TEXT_FIELD   = 1 << 7;
     private static final int ACTION_BACK             = 1;
     private static final int ACTION_TWO_FINGER_PAUSE = 3;
 
@@ -56,6 +59,24 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static native void nativeBeginPauseSave(int timeoutMs);
 
     private int cutLeft, cutTop, cutRight, cutBottom;
+
+    /**
+     * The game's own keyboard calls are empty on this engine, so the soft keyboard follows the mod's
+     * text-field flag: shown when a field takes the cursor, hidden when it lets go. Checked ten times
+     * a second while the game is in front.
+     */
+    private boolean textFieldShown;
+    private final Runnable textFieldWatch = new Runnable() {
+        @Override public void run() {
+            boolean want = (safeModFlags() & MOD_FLAG_TEXT_FIELD) != 0;
+            if (want != textFieldShown && input != null) {
+                textFieldShown = want;
+                input.setKeyboard(want);
+                if (!want && surface != null) surface.requestFocus();
+            }
+            if (resumed) ui.postDelayed(this, 100);
+        }
+    };
 
     private long lastBackHandledMs;
     private android.window.OnBackInvokedCallback backInvokedCallback;
@@ -673,6 +694,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (gamepad != null) gamepad.start();
         android.view.Choreographer.getInstance().postFrameCallback(cursorWarp);
         if (surface != null) surface.requestFocus();
+        textFieldShown = false;   // a field still focused on return shows the keyboard again
+        ui.removeCallbacks(textFieldWatch);
+        ui.post(textFieldWatch);
         inputManager = (android.hardware.input.InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(padListener, null);
         refreshGamepadControls();
@@ -691,6 +715,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (inputManager != null) inputManager.unregisterInputDeviceListener(padListener);
         if (input != null) input.controls.resetAll();   // nothing stays held while away
         ui.removeCallbacks(fpsTextTick);
+        ui.removeCallbacks(textFieldWatch);
         if (perfHandler != null) perfHandler.removeCallbacks(perfTick);
     }
 
