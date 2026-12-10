@@ -735,6 +735,10 @@ In the cloud: %2$s
     <string name="pd_w_code_hint">Code</string>
     <string name="pd_w_confirm">Confirm</string>
     <string name="pd_w_wrong_password">Wrong account name or password.</string>
+    <string name="pd_w_too_many">Too many tries. Wait a few minutes, then sign in again.</string>
+    <string name="pd_w_declined">The sign-in was declined in the Steam app.</string>
+    <string name="pd_w_timed_out">The sign-in request ran out of time. Try again.</string>
+    <string name="pd_w_no_connection">Can\'t reach Steam. Check your connection and try again.</string>
     <string name="pd_w_expired">Your Steam sign-in expired. Sign in again.</string>
     <string name="pd_w_signed_in_qr">Signed in</string>
     <string name="pd_menu_qr">Sign in with a QR code</string>

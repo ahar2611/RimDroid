@@ -419,10 +419,24 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 // running stays true → onDisconnected reconnects → onConnected polls pendingAuth.
             } else {
                 pendingAuth = null;
-                done("auth error: " + describe(t));
+                // Steam's own reason (InvalidPassword, AccessDenied, Expired...) first, so the
+                // screen can say what went wrong.
+                String reason = steamResult(t);
+                done("auth error: " + (reason != null ? "[" + reason + "] " : "") + describe(t));
                 running = false;
             }
         }
+    }
+
+    /** The EResult name carried by a JavaSteam authentication error, if any (read by reflection). */
+    private static String steamResult(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            try {
+                Object r = c.getClass().getMethod("getResult").invoke(c);
+                if (r instanceof Enum) return ((Enum<?>) r).name();
+            } catch (Throwable ignored) { /* not one that carries a result */ }
+        }
+        return null;
     }
 
     private static boolean isDrop(Throwable t) {

@@ -264,9 +264,10 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
                 String e = s.error() == null ? "" : s.error();
                 if (e.toLowerCase().contains("cancel")) { s.reset(); show(Mode.FORM); return; }
                 if (s.sessionRejected()) { s.reset(); formError = getString(R.string.pd_w_expired); show(Mode.FORM); return; }
-                if (e.contains("InvalidPassword") || e.contains("InvalidLoginAuthCode") || e.contains("AccountNotFound")) {
+                int reason = signInError(e);
+                if (reason != 0) {
                     s.reset();
-                    formError = getString(R.string.pd_w_wrong_password);
+                    formError = getString(reason);
                     show(Mode.FORM);
                     return;
                 }
@@ -276,6 +277,22 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             default:
                 show(Mode.SETUP);
         }
+    }
+
+    /** What to tell the player on the sign-in form for a failed sign-in; 0 = not a sign-in problem. */
+    private static int signInError(String e) {
+        if (e.contains("InvalidPassword") || e.contains("InvalidLoginAuthCode") || e.contains("AccountNotFound")
+                || e.contains("InvalidName") || e.contains("InvalidSignature") && e.contains("auth error")) {
+            return R.string.pd_w_wrong_password;
+        }
+        if (e.contains("RateLimitExceeded") || e.contains("AccountLoginDeniedThrottle")
+                || e.contains("LimitExceeded")) return R.string.pd_w_too_many;
+        if (e.contains("auth error") && (e.contains("AccessDenied") || e.contains("Denied")
+                || e.contains("FileNotFound"))) return R.string.pd_w_declined;
+        if (e.contains("auth error") && (e.contains("Expired") || e.contains("Timeout"))) return R.string.pd_w_timed_out;
+        if (e.contains("Could not connect") || e.contains("connection lost") || e.contains("ConnectFailed")
+                || e.contains("NoConnection")) return R.string.pd_w_no_connection;
+        return 0;
     }
 
     private void show(Mode m) {
