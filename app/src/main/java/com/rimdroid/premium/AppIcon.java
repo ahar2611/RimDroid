@@ -26,8 +26,13 @@ final class AppIcon {
         return new ComponentName(c.getPackageName(), "com.rimdroid.premium.Icon_" + id);
     }
 
-    /** The colour now on the home screen. */
+    private static final String PREFS = "app_icon", KEY = "id";
+
+    /** The colour now on the home screen: the one last picked (right after a switch, both entries
+     *  are briefly on), else whichever entry is on. */
     static String current(Context c) {
+        String picked = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
+        if (picked != null && mipmap(c, picked) != 0) return picked;
         PackageManager pm = c.getPackageManager();
         for (String id : IDS) {
             int st = pm.getComponentEnabledSetting(alias(c, id));
@@ -51,6 +56,7 @@ final class AppIcon {
     static void set(Activity a, String id) {
         if (id.equals(current(a))) return;
         Context app = a.getApplicationContext();
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, id).commit();
         PackageManager pm = app.getPackageManager();
         pm.setComponentEnabledSetting(alias(app, id), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP);
