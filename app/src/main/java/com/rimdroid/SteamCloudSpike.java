@@ -162,6 +162,18 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      */
     public SteamCloudSpike autoSync(boolean on) { this.autoSync = on; return this; }
 
+    /** Names (e.g. "Colony.rws") to remove from the cloud, and nothing else: no uploads at all. */
+    private java.util.Set<String> deleteNames;
+    /** Full cloud path of each file in the list, by its name (prefixes differ between PC and phone). */
+    private final java.util.Map<String, String> cloudPathOf = new java.util.HashMap<>();
+    private volatile boolean batchFailed;
+
+    /** With {@link #forPush}: deletes exactly these saves from the cloud and sends nothing. */
+    public SteamCloudSpike deleteOnly(java.util.Set<String> names) { this.deleteNames = names; return this; }
+
+    /** The upload/delete batch hit an error, so a deletion may not have gone through. */
+    public boolean batchFailed() { return batchFailed; }
+
     /**
      * When the job last moved: a step finished or bytes went over the wire. A caller can wait as long
      * as this keeps moving, and give up only once it stalls, so a big save on slow Wi-Fi isn't cut off.
@@ -375,6 +387,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     inCloud.put(f.getFilename(), new CloudFile(f.getFilename(), f.getRawFileSize(),
                             f.getTimestamp() == null ? 0L : f.getTimestamp().getTime()));
                     cloudSha.put(f.getFilename(), f.getShaFile());
+                    cloudPathOf.put(f.getFilename(), prefixOf(f, prefixes) + f.getFilename());
                 }
                 uploadAll(cloud, prefixes.isEmpty() ? DEFAULT_CLOUD_PREFIX : prefixes.get(0),
                         inCloud, cloudSha);
@@ -495,6 +508,16 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             picked = newer;
         }
 
+        if (deleteNames != null) {
+            // Only the saves the player chose to delete everywhere: nothing goes up.
+            picked = new java.util.ArrayList<>();
+            toDelete = new java.util.ArrayList<>();
+            for (String n : deleteNames) {
+                String path = cloudPathOf.get(n);
+                if (path != null) toDelete.add(path);
+            }
+            unchanged = 0;
+        }
         if (picked.isEmpty() && toDelete.isEmpty()) {
             enumerationCompleted = true;
             done(unchanged > 0
@@ -602,13 +625,14 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 }
             }
         } catch (Throwable t) {
+            batchFailed = true;
             Log.e(TAG, "upload batch failed: " + redact(t));
             progress("Upload batch error: " + redact(t));
             failed = picked.size() - ok;
         } finally {
             if (batchId != 0) {
                 try { cloud.completeAppUploadBatch(appId, batchId, EResult.OK, ioScope()).get(60, TimeUnit.SECONDS); }
-                catch (Throwable t) { Log.w(TAG, "completeAppUploadBatch: " + t); }
+                catch (Throwable t) { batchFailed = true; Log.w(TAG, "completeAppUploadBatch: " + redact(t)); }
             }
             // Deletions went out with the batch; drop them from the record so we don't try again.
             if (batchId != 0) for (String p : toDelete) state.forget(baseName(p));

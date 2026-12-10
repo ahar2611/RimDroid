@@ -194,18 +194,41 @@ final class ColoniesPage {
                     host.runOnUiThread(() -> toast(copy != null ? R.string.pd_c_backed_up : R.string.pd_c_failed));
                 }, "rd-backup").start())
                 .item(c.getString(R.string.pd_c_export), () -> host.exportSave(s.file))
-                .danger(c.getString(R.string.pd_c_delete), () -> new Sheet(host, c.getString(R.string.pd_c_delete_title, s.colony))
-                        .message(c.getString(R.string.pd_c_delete_meta))
-                        .confirm(c.getString(R.string.pd_c_delete), true, () -> new Thread(() -> {
-                            boolean ok = SaveFiles.remove(gi, s.file);
-                            host.runOnUiThread(() -> {
-                                toast(ok ? R.string.pd_c_deleted : R.string.pd_c_failed);
-                                refresh();
-                                host.refreshHome();
-                            });
-                        }, "rd-delete").start())
-                        .show())
+                .danger(c.getString(R.string.pd_c_delete), () -> confirmDelete(gi, s))
                 .show();
+    }
+
+    /**
+     * Delete: the save moves to Backups. Signed in to Steam, it can also go from Steam Cloud,
+     * otherwise the next sync would bring it back (sync itself never deletes anything).
+     */
+    private void confirmDelete(GameInstance gi, SaveFiles.Save s) {
+        Sheet sheet = new Sheet(host, c.getString(R.string.pd_c_delete_title, s.colony));
+        if (!SteamAccount.isSignedIn(c)) {
+            sheet.message(c.getString(R.string.pd_c_delete_meta))
+                    .confirm(c.getString(R.string.pd_c_delete), true, () -> delete(gi, s, false))
+                    .show();
+            return;
+        }
+        sheet.message(c.getString(R.string.pd_c_delete_cloud_meta))
+                .item(c.getString(R.string.pd_c_delete_here), () -> delete(gi, s, false))
+                .danger(c.getString(R.string.pd_c_delete_everywhere), () -> delete(gi, s, true))
+                .show();
+    }
+
+    private void delete(GameInstance gi, SaveFiles.Save s, boolean cloudToo) {
+        String name = s.file.getName();
+        new Thread(() -> {
+            boolean ok = SaveFiles.remove(gi, s.file);
+            boolean cloud = ok && cloudToo && CloudSync.deleteFromCloud(host.getApplicationContext(), gi, name, 20_000, 120_000);
+            host.runOnUiThread(() -> {
+                toast(!ok ? R.string.pd_c_failed
+                        : !cloudToo ? R.string.pd_c_deleted
+                        : cloud ? R.string.pd_c_deleted_everywhere : R.string.pd_c_cloud_delete_failed);
+                refresh();
+                host.refreshHome();
+            });
+        }, "rd-delete").start();
     }
 
     private void showBackups(View anchor) {

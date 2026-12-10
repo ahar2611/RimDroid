@@ -221,6 +221,32 @@ public final class CloudSync {
         return r;
     }
 
+    /**
+     * Removes one save from Steam Cloud (the player deleted it everywhere). Automatic sync never
+     * deletes, so without this a deleted colony would come back on the next sync. True when the
+     * cloud no longer holds it.
+     */
+    static boolean deleteFromCloud(Context context, GameInstance gi, String name, long idleMs, long maxMs) {
+        try {
+            if (gi == null || name == null || !SteamAccount.isSignedIn(context)) return false;
+            SteamAccount acc = SteamAccount.load(context);
+            if (acc == null) return false;
+            AtomicBoolean rejected = new AtomicBoolean();
+            AtomicBoolean ok = new AtomicBoolean();
+            SteamCloudSpike spike = SteamCloudSpike.forPush(null, null, APP_ID, gi.getName(),
+                    listener(rejected, ok, null, "", null)).withSession(acc.accountName, acc.refreshToken)
+                    .deleteOnly(java.util.Collections.singleton(name));
+            run(spike, idleMs, maxMs);
+            if (rejected.get()) { rejected(context, new Result()); return false; }
+            boolean done = ok.get() && !spike.batchFailed();
+            Log.i(TAG, "delete from the cloud: " + (done ? "done" : "failed"));
+            return done;
+        } catch (Throwable t) {
+            Log.w(TAG, "delete from the cloud failed: " + SteamCloudSpike.redact(t));
+            return false;
+        }
+    }
+
     private static Result rejected(Context context, Result r) {
         // A refused session can't be fixed by retrying: sign out, so Settings asks for a sign-in.
         SteamAccount.signOut(context);
