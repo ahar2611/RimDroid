@@ -70,6 +70,7 @@ final class SettingsPage {
         }
 
         GameInstance gi = host.instance();
+        addPerformance(left);
         if (gi != null) addGame(left, new InstanceSettings(gi.getName()));
         addCommunity(right);
         addAccount(right);
@@ -106,21 +107,90 @@ final class SettingsPage {
         col.addView(group, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    /**
+     * Performance presets: three choices in one strip, a line on what the picked one does, and the
+     * low-battery switch. Applies from the next start of the game.
+     */
+    private void addPerformance(LinearLayout col) {
+        LinearLayout g = PdUi.group(c);
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(PdUi.dp(c, 12), PdUi.dp(c, 12), PdUi.dp(c, 12), PdUi.dp(c, 4));
+
+        LinearLayout strip = new LinearLayout(c);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        int in = PdUi.dp(c, 4);
+        strip.setPadding(in, in, in, in);
+        strip.setBackground(PdUi.rounded(0x0FFFFFFF, 0, c, PdUi.BUTTON_RADIUS));
+        TextView head = PdUi.text(c, "", 14, 600, PdUi.TEXT);
+        TextView meta = PdUi.text(c, "", 12, 400, PdUi.MUTED);
+        meta.setLineSpacing(PdUi.dp(c, 2), 1f);
+        String[] ids = { PerfPreset.BATTERY, PerfPreset.BALANCED, PerfPreset.SMOOTH };
+        int[] labels = { R.string.pd_perf_battery, R.string.pd_perf_balanced, R.string.pd_perf_smooth };
+        TextView[] opts = new TextView[ids.length];
+        Runnable[] paint = new Runnable[1];
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
+            TextView o = PdUi.oneLine(PdUi.text(c, c.getString(labels[i]), 14, 700, PdUi.TEXT));
+            o.setGravity(Gravity.CENTER);
+            o.setClickable(true);
+            o.setFocusable(true);
+            o.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(android.widget.RadioButton.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(id.equals(PerfPreset.current()));
+                }
+            });
+            o.setOnClickListener(v -> {
+                if (id.equals(PerfPreset.current())) return;
+                PerfPreset.set(id);
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                paint[0].run();
+            });
+            opts[i] = o;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, PdUi.dp(c, 44), 1f);
+            if (i > 0) lp.setMarginStart(PdUi.dp(c, 4));
+            strip.addView(o, lp);
+        }
+        paint[0] = () -> {
+            String cur = PerfPreset.current();
+            for (int i = 0; i < ids.length; i++) {
+                boolean on = ids[i].equals(cur);
+                opts[i].setTextColor(on ? PdUi.ON_PRIMARY : PdUi.TEXT);
+                // Nested corners: the strip's 16 dp less its 4 dp inset.
+                opts[i].setBackground(PdUi.pressable(c, PdUi.rounded(on ? 0xFFF3EFE6 : 0, 0, c, 12), 12));
+            }
+            int k = PerfPreset.BATTERY.equals(cur) ? 0 : PerfPreset.SMOOTH.equals(cur) ? 2 : 1;
+            int[] heads = { R.string.pd_perf_battery_head, R.string.pd_perf_balanced_head, R.string.pd_perf_smooth_head };
+            int[] metas = { R.string.pd_perf_battery_meta, R.string.pd_perf_balanced_meta, R.string.pd_perf_smooth_meta };
+            head.setText(heads[k]);
+            meta.setText(metas[k]);
+        };
+        paint[0].run();
+        box.addView(strip, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+        hlp.topMargin = PdUi.dp(c, 10);
+        hlp.setMarginStart(PdUi.dp(c, 4));
+        box.addView(head, hlp);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = PdUi.dp(c, 3);
+        mlp.setMarginStart(PdUi.dp(c, 4));
+        mlp.bottomMargin = PdUi.dp(c, 8);
+        box.addView(meta, mlp);
+        PdUi.addRow(g, box);
+
+        MaterialSwitch low = PdUi.toggle(c, PerfPreset.lowBatterySwitch());
+        low.setOnCheckedChangeListener((b, on) -> PerfPreset.setLowBatterySwitch(on));
+        LinearLayout lr = PdUi.row(c, c.getString(R.string.pd_perf_low), c.getString(R.string.pd_perf_low_meta), low);
+        lr.setOnClickListener(v -> low.toggle());
+        PdUi.addRow(g, lr);
+        addSection(col, R.string.pd_perf_title, g);
+    }
+
     private void addGame(LinearLayout col, InstanceSettings is) {
         LinearLayout g = PdUi.group(c);
-        LinearLayout[] fps = new LinearLayout[1];
-        fps[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_fps), fpsLabel(is.getFpsCap()), v -> {
-            Sheet sh = new Sheet(host, c.getString(R.string.pd_set_fps));
-            for (int cap : new int[]{0, 60, 30}) {
-                sh.option(fpsLabel(cap), is.getFpsCap() == cap, () -> {
-                    is.setFpsCap(cap);
-                    PdUi.setValue(fps[0], fpsLabel(cap));
-                });
-            }
-            sh.show();
-        });
-        PdUi.addRow(g, fps[0]);
-
         LauncherPreferences prefs = LauncherPreferences.requireSingleton();
         LinearLayout[] hud = new LinearLayout[1];
         hud[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_hud), hudLabel(prefs.getHudMode()), v -> {
@@ -350,6 +420,19 @@ final class SettingsPage {
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_dev_cloud), null, v -> host.openClassic("cloud_saves")));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_dev_mods), null, v -> host.openClassic("mods")));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_dev_welcome), null, v -> host.openWelcomePreview()));
+        // A custom frame-rate cap on top of the performance preset (the old Settings row).
+        LinearLayout[] fps = new LinearLayout[1];
+        fps[0] = PdUi.linkRow(c, c.getString(R.string.pd_dev_fps), fpsLabel(PerfPreset.fpsOverride()), v -> {
+            Sheet sh = new Sheet(host, c.getString(R.string.pd_dev_fps));
+            for (int cap : new int[]{-1, 0, 120, 90, 60, 45, 30}) {
+                sh.option(fpsLabel(cap), PerfPreset.fpsOverride() == cap, () -> {
+                    PerfPreset.setFpsOverride(cap);
+                    PdUi.setValue(fps[0], fpsLabel(cap));
+                });
+            }
+            sh.show();
+        });
+        PdUi.addRow(g, fps[0]);
         MaterialSwitch on = PdUi.toggle(c, true);
         on.setOnCheckedChangeListener((b, checked) -> {
             if (checked) return;
@@ -382,6 +465,7 @@ final class SettingsPage {
     }
 
     private String fpsLabel(int cap) {
+        if (cap < 0) return c.getString(R.string.pd_dev_fps_preset);
         return cap > 0 ? c.getString(R.string.pd_set_fps_n, cap) : c.getString(R.string.pd_set_fps_max);
     }
 

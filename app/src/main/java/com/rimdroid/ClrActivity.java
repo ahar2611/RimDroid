@@ -58,6 +58,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static final int MOD_FLAG_TEXT_FIELD   = 1 << 7;
     /** Bridge v2 (L1): the mod now draws the start cover itself, so the app's cover can go. */
     private static final int MOD_FLAG_START_COVER  = 1 << 8;
+    /** The mod sets this while the game is paused (Balanced slows the screen down meanwhile). */
+    private static final int MOD_FLAG_PAUSED       = 1 << 9;
     private static final int ACTION_BACK             = 1;
     private static final int ACTION_TWO_FINGER_PAUSE = 3;
 
@@ -68,6 +70,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static native void nativeBeginPauseSave(int timeoutMs);
     private static native int nativeGetModBridgeVersion();
     private static native void nativeSetBattery(int percent, int charging, int thermal);
+    private static native void nativeSetFrameTarget(int fps);
     /** Colonists and map size the mod last reported (rd_clr_set_colony_info), -1 when unknown. */
     private static native void nativeGetColonyInfo(int[] out);
 
@@ -475,7 +478,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         @Override public void run() {
             long frames = -1;
             try { frames = frameCount(); } catch (UnsatisfiedLinkError ignored) {}
-            session.tick(frames, (safeModFlags() & MOD_FLAG_IN_GAME) != 0 && hasWindowFocus());
+            int flags = safeModFlags();
+            session.tick(frames, (flags & MOD_FLAG_IN_GAME) != 0 && hasWindowFocus());
+            perfTick(flags);
             // Kept on disk once a minute too: quitting from the game's menu ends the process at once.
             if (++sessionTicks % 60 == 0) saveSession();
             ui.postDelayed(this, 1000);
@@ -510,7 +515,13 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         String instanceName = getIntent().getStringExtra(EXTRA_INSTANCE);
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
         dragPan = settings == null || settings.isDragPan();
-        float refresh = useFastestRefreshRate(settings != null ? settings.getFpsCap() : 0);
+        // Performance preset (Settings): frame rate, screen rate and sharpness. Battery's when the
+        // battery is already low and "Battery preset when low" is on.
+        perfBase = com.rimdroid.premium.PerfPreset.plan(com.rimdroid.premium.PerfPreset.current());
+        perfLow = lowBatteryAtStart();
+        com.rimdroid.premium.PerfPreset.Plan startPlan = perfLow
+                ? com.rimdroid.premium.PerfPreset.plan(com.rimdroid.premium.PerfPreset.BATTERY) : perfBase;
+        float refresh = useDisplayMode(startPlan);
         surface = new android.view.SurfaceView(this);
         // The instance's render size (Settings: render scale or a black-margin preset), as on the 1.6
         // native engine: the game draws into a smaller buffer that the compositor scales up; a preset
@@ -527,6 +538,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         }
         renderW = renderSize != null ? renderSize[0] : boxW;
         renderH = renderSize != null ? renderSize[1] : boxH;
+        if (boxAspect <= 0f) {
+            renderSize = com.rimdroid.premium.PerfPreset.scaleRenderSize(startPlan, renderSize, sw, sh);
+            if (renderSize != null) { renderW = renderSize[0]; renderH = renderSize[1]; }
+        }
         if (renderSize != null) surface.getHolder().setFixedSize(renderSize[0], renderSize[1]);
         surface.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateInputGeometry());
         surface.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
@@ -823,30 +838,112 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         input.controls.setGameRect(surface.getLeft(), surface.getTop(), surface.getWidth(), surface.getHeight());
     }
 
+    // ---- Performance presets (X4 + X2) and low battery (X5) ----
+    private com.rimdroid.premium.PerfPreset.Plan perfBase;
+    private boolean perfLow, perfLowTold;
+    private android.view.Display.Mode[] perfModes;     // the screen's rates at its current resolution
+    private int perfModeId = -1, perfTarget = Integer.MIN_VALUE;
+
+    private boolean lowBatteryAtStart() {
+        Intent b = registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (b == null) return false;
+        int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+        int scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+        int st = b.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+        boolean charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                || st == android.os.BatteryManager.BATTERY_STATUS_FULL;
+        int pct = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+        return com.rimdroid.premium.PerfPreset.lowNow(pct, charging);
+    }
+
+    /** The fastest of the screen's rates the plan allows (any rate when it sets no limit). */
+    private android.view.Display.Mode modeFor(com.rimdroid.premium.PerfPreset.Plan plan) {
+        android.view.Display.Mode best = null, slowest = null;
+        for (android.view.Display.Mode m : perfModes) {
+            if (slowest == null || m.getRefreshRate() < slowest.getRefreshRate()) slowest = m;
+            if (plan.maxHz > 0 && m.getRefreshRate() > plan.maxHz + 0.5f) continue;
+            if (best == null || m.getRefreshRate() > best.getRefreshRate()) best = m;
+        }
+        return best != null ? best : slowest;
+    }
+
+    /** The screen's slowest rate, but not under 30 Hz: the paused game's menus still need to feel quick. */
+    private android.view.Display.Mode slowestMode() {
+        android.view.Display.Mode pick = null;
+        for (android.view.Display.Mode m : perfModes) {
+            if (m.getRefreshRate() < 29.5f) continue;
+            if (pick == null || m.getRefreshRate() < pick.getRefreshRate()) pick = m;
+        }
+        return pick != null ? pick : modeFor(perfBase);
+    }
+
     /**
-     * Asks for the display's fastest refresh rate at its current resolution (120 Hz on most recent
-     * phones; Android otherwise may keep a game at 60), and tells the game: RimWorld caps its frame
-     * rate at the refresh rate it reads from GLFW. Returns that rate, 0 if unknown.
+     * Picks the screen's rate for the plan (Android otherwise may keep a game at 60 on a 120 Hz screen,
+     * or at 120 when 60 is asked for) and tells the game: RimWorld caps its frame rate at the refresh
+     * rate it hears. Returns the screen's rate, 0 if unknown.
      */
-    private float useFastestRefreshRate(int fpsCap) {
+    private float useDisplayMode(com.rimdroid.premium.PerfPreset.Plan plan) {
         android.view.Display display = getWindowManager().getDefaultDisplay();
         android.view.Display.Mode current = display.getMode();
-        android.view.Display.Mode best = current;
+        java.util.List<android.view.Display.Mode> same = new java.util.ArrayList<>();
         for (android.view.Display.Mode m : display.getSupportedModes())
-            if (m.getPhysicalWidth() == current.getPhysicalWidth() && m.getPhysicalHeight() == current.getPhysicalHeight()
-                    && m.getRefreshRate() > best.getRefreshRate()) best = m;
-        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.preferredDisplayModeId = best.getModeId();
-        getWindow().setAttributes(lp);
+            if (m.getPhysicalWidth() == current.getPhysicalWidth() && m.getPhysicalHeight() == current.getPhysicalHeight())
+                same.add(m);
+        if (same.isEmpty()) same.add(current);
+        perfModes = same.toArray(new android.view.Display.Mode[0]);
+        android.view.Display.Mode best = modeFor(plan);
+        applyMode(best);
         int w = Math.max(best.getPhysicalWidth(), best.getPhysicalHeight());
         int h = Math.min(best.getPhysicalWidth(), best.getPhysicalHeight());
-        // The instance's frame-rate cap (Settings) is the refresh rate the game hears: RimWorld sets its
-        // own frame limit to it.
         int hz = Math.round(best.getRefreshRate());
-        glfwDisplayMode(w, h, fpsCap > 0 ? Math.min(fpsCap, hz) : hz);
-        displayW = w; displayH = h; displayHz = fpsCap > 0 ? Math.min(fpsCap, hz) : hz;
-        Log.i(TAG, "display mode " + w + "x" + h + " @ " + best.getRefreshRate() + " Hz (was " + current.getRefreshRate() + ")");
+        int told = plan.fps > 0 ? Math.min(plan.fps, hz) : hz;
+        glfwDisplayMode(w, h, told);
+        displayW = w; displayH = h; displayHz = told;
+        perfTarget = plan.fps;
+        try { nativeSetFrameTarget(plan.fps); } catch (UnsatisfiedLinkError ignored) {}
+        Log.i(TAG, "display mode " + w + "x" + h + " @ " + best.getRefreshRate() + " Hz (was " + current.getRefreshRate()
+                + "), fps cap " + plan.fps + (perfLow ? " (battery low)" : ""));
         return best.getRefreshRate();
+    }
+
+    private void applyMode(android.view.Display.Mode m) {
+        if (m == null || m.getModeId() == perfModeId) return;
+        perfModeId = m.getModeId();
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.preferredDisplayModeId = m.getModeId();
+        getWindow().setAttributes(lp);
+        if (android.os.Build.VERSION.SDK_INT >= 30 && surface != null) {
+            android.view.Surface s = surface.getHolder().getSurface();
+            if (s != null && s.isValid()) {
+                try { s.setFrameRate(m.getRefreshRate(), android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT); }
+                catch (RuntimeException ignored) {}
+            }
+        }
+    }
+
+    /**
+     * Once a second while playing: Battery while the battery is low (with a one-time notice), the
+     * screen's slowest rate while paused on Balanced, and back again. The mod reads the frame target
+     * through the bridge (rd_clr_get_frame_target); the screen's rate changes here.
+     */
+    private void perfTick(int flags) {
+        if (perfBase == null || perfModes == null) return;
+        boolean low = com.rimdroid.premium.PerfPreset.lowNow(lastPct, lastCharging == 1);
+        if (low && !perfLow && !perfLowTold) {
+            perfLowTold = true;
+            android.widget.Toast.makeText(this, R.string.pd_perf_low_toast, android.widget.Toast.LENGTH_LONG).show();
+        }
+        perfLow = low;
+        com.rimdroid.premium.PerfPreset.Plan plan = low
+                ? com.rimdroid.premium.PerfPreset.plan(com.rimdroid.premium.PerfPreset.BATTERY) : perfBase;
+        boolean slow = plan.slowWhenPaused && (flags & MOD_FLAG_PAUSED) != 0 && (flags & MOD_FLAG_IN_GAME) != 0;
+        android.view.Display.Mode mode = slow ? slowestMode() : modeFor(plan);
+        applyMode(mode);
+        int target = slow ? Math.round(mode.getRefreshRate()) : plan.fps;
+        if (target != perfTarget) {
+            perfTarget = target;
+            try { nativeSetFrameTarget(target); } catch (UnsatisfiedLinkError ignored) {}
+        }
     }
 
     // ---- Seamless start (L1) ----

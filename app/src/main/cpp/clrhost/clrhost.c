@@ -120,6 +120,8 @@ static int g_mod_bridge_version = 1;
 static int g_battery_pct = -1, g_battery_charging = 0, g_thermal = -1;
 // Colony size for real-device results (D2), set by the mod when a colony loads or grows.
 static int g_colonists = -1, g_map_size = -1;
+// Performance presets: the frame rate the launcher wants now (-1 = no opinion, 0 = no cap).
+static int g_frame_target = -1;
 
 static void push_action_locked(int action) {
     int next = (g_action_tail + 1) % ACTION_Q_CAP;
@@ -248,6 +250,23 @@ __attribute__((visibility("default"))) void rd_clr_set_colony_info(int colonists
     pthread_mutex_lock(&g_bridge_lock);
     g_colonists = colonists;
     g_map_size = map_size;
+    pthread_mutex_unlock(&g_bridge_lock);
+}
+
+// The frame rate the launcher wants right now: the preset's, Battery's while the battery is low (X5),
+// or the screen's slowest while paused on Balanced. -1 = leave the game's own, 0 = no cap. Poll it
+// about once a second and apply it when it changes.
+__attribute__((visibility("default"))) int rd_clr_get_frame_target(void) {
+    pthread_mutex_lock(&g_bridge_lock);
+    int v = g_frame_target;
+    pthread_mutex_unlock(&g_bridge_lock);
+    return v;
+}
+
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeSetFrameTarget(JNIEnv* env, jclass clazz, jint fps) {
+    (void)env; (void)clazz;
+    pthread_mutex_lock(&g_bridge_lock);
+    g_frame_target = (int)fps;
     pthread_mutex_unlock(&g_bridge_lock);
 }
 
