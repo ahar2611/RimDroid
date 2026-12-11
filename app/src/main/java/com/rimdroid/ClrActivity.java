@@ -967,7 +967,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         String path = getIntent().getStringExtra(EXTRA_START_IMAGE);
         android.graphics.Bitmap bmp = path != null ? android.graphics.BitmapFactory.decodeFile(path) : null;
         if (bmp != null) pic.setImageBitmap(bmp);
-        else pic.setImageResource(R.drawable.pd_bg_planet);
+        else pic.setImageResource(com.rimdroid.premium.HomeBackground.art(this));
         cover.addView(pic, new android.widget.FrameLayout.LayoutParams(-1, -1));
         android.view.View shade = new android.view.View(c);
         shade.setBackground(new android.graphics.drawable.GradientDrawable(

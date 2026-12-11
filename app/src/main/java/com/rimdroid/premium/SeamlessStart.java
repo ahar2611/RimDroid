@@ -43,12 +43,13 @@ final class SeamlessStart {
 
     /** Home's art as a file the game can read (written once per app version). */
     private static File homeArt(Context c) {
-        File f = new File(c.getCacheDir(), "shared/start-cover-" + com.rimdroid.BuildConfig.VERSION_CODE + ".jpg");
+        File f = new File(c.getCacheDir(), "shared/start-cover-" + com.rimdroid.BuildConfig.VERSION_CODE
+                + "-" + HomeBackground.current(c) + ".jpg");
         if (f.isFile()) return f;
         File dir = f.getParentFile();
         if (dir == null || !(dir.isDirectory() || dir.mkdirs())) return null;
         try {
-            Bitmap b = BitmapFactory.decodeResource(c.getResources(), R.drawable.pd_bg_planet);
+            Bitmap b = BitmapFactory.decodeResource(c.getResources(), HomeBackground.art(c));
             if (b == null) return null;
             try (FileOutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 90, out); }
             File[] old = dir.listFiles((d, n) -> n.startsWith("start-cover-") && !n.equals(f.getName()));

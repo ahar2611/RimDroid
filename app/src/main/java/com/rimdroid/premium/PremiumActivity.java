@@ -88,6 +88,7 @@ public class PremiumActivity extends AppCompatActivity {
             return insets;
         });
 
+        ((ImageView) findViewById(R.id.pd_hero)).setImageResource(HomeBackground.art(this));
         whatsNew = new WhatsNewCard(this);
         if (savedInstanceState == null) whatsNew.checkInBackground();
 
@@ -220,7 +221,7 @@ public class PremiumActivity extends AppCompatActivity {
         // Pages sit on frosted glass: the same art, blurred, under a lighter dim.
         ImageView heroView = findViewById(R.id.pd_hero);
         if (heroBitmap == null) {
-            heroView.setImageResource(home ? R.drawable.pd_bg_planet : R.drawable.pd_bg_planet_blur);
+            heroView.setImageResource(home ? HomeBackground.art(this) : HomeBackground.frosted(this));
         } else if (android.os.Build.VERSION.SDK_INT >= 31) {
             heroView.setRenderEffect(home ? null : android.graphics.RenderEffect.createBlurEffect(
                     PdUi.dp(this, 28), PdUi.dp(this, 28), android.graphics.Shader.TileMode.CLAMP));
@@ -253,6 +254,13 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     // ---- what the pages use ----
+
+    /** Settings picked another Home background: the page behind shows it at once. */
+    void backgroundChanged() {
+        if (heroBitmap != null) return;   // a colony picture is showing instead
+        ((ImageView) findViewById(R.id.pd_hero)).setImageResource(
+                PAGE_HOME.equals(page) ? HomeBackground.art(this) : HomeBackground.frosted(this));
+    }
 
     GameInstance instance() {
         return model == null ? null : model.instance;
@@ -425,7 +433,7 @@ public class PremiumActivity extends AppCompatActivity {
             // The glow alone fills the whole screen: cut at the art's height it would end in a hard edge.
             // Trial art (fan wallpaper): needs permission or our own before release. A page open
             // behind a refresh (e.g. after a delete) keeps its frosted version.
-            heroView.setImageResource(PAGE_HOME.equals(page) ? R.drawable.pd_bg_planet : R.drawable.pd_bg_planet_blur);
+            heroView.setImageResource(PAGE_HOME.equals(page) ? HomeBackground.art(this) : HomeBackground.frosted(this));
             // The scrim over it stretches too, or its fade would stop in a line at the art's height.
             fillHeight(heroView);
             fillHeight(findViewById(R.id.pd_scrim));

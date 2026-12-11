@@ -685,7 +685,7 @@ In the cloud: %2$s
     <string name="pd_st_backups">Backups</string>
     <string name="pd_st_logs">Logs</string>
     <string name="pd_st_caches">Caches</string>
-    <string name="pd_st_free_up">FREE UP SPACE</string>
+    <string name="pd_st_free_up">Free up space</string>
     <string name="pd_st_cache">Clear caches</string>
     <string name="pd_st_cache_meta">%1$s. Made again when needed.</string>
     <string name="pd_st_nothing">Nothing to clear right now</string>
@@ -726,6 +726,12 @@ In the cloud: %2$s
     <string name="pd_w_saved">Saved %1$s</string>
     <string name="pd_w_no_save">No save yet</string>
     <string name="pd_w_no_game">Set up RimWorld to play</string>
+    <string name="pd_set_bg">Home background</string>
+    <!-- For screen readers only: the picker shows pictures, no names. Same order as HomeBackground.ALL. -->
+    <string-array name="pd_bg_names">
+        <item>Ringed world</item>
+        <item>Amber world</item>
+    </string-array>
     <string name="pd_set_save_library">Mod warnings on saves</string>
     <string name="pd_c_latest">Latest · %1$s</string>
     <string name="pd_c_latest_only">Latest</string>

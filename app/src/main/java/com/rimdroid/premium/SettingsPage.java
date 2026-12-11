@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -14,6 +15,9 @@ import com.rimdroid.InstanceSettings;
 import com.rimdroid.LauncherPreferences;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Settings: the few choices a player makes, in plain words. Everything technical (game copies,
@@ -72,6 +76,7 @@ final class SettingsPage {
         GameInstance gi = host.instance();
         addPerformance(left);
         if (gi != null) addGame(left, new InstanceSettings(gi.getName()));
+        addBackground(right);
         addCommunity(right);
         addAccount(right);
         addAbout(right);
@@ -98,6 +103,82 @@ final class SettingsPage {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         return col;
+    }
+
+    /** Home background (previews only, no names): a row of small pictures, the picked one ringed. */
+    private void addBackground(LinearLayout col) {
+        LinearLayout g = PdUi.group(c);
+        g.setPadding(PdUi.dp(c, 10), PdUi.dp(c, 10), PdUi.dp(c, 10), PdUi.dp(c, 10));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        LinearLayout strip = new LinearLayout(c);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        hs.addView(strip);
+        String[] names = c.getResources().getStringArray(R.array.pd_bg_names);
+        List<FrameLayout> frames = new ArrayList<>();
+        for (int i = 0; i < HomeBackground.count(); i++) {
+            String id = HomeBackground.id(i);
+            FrameLayout f = new FrameLayout(c);
+            f.setBackground(PdUi.rounded(0xFF0B0B0C, 0, c, 12));
+            f.setClipToOutline(true);
+            ImageView pic = new ImageView(c);
+            pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            pic.setImageResource(HomeBackground.thumb(i));
+            pic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            f.addView(pic, new FrameLayout.LayoutParams(-1, -1));
+            TextView check = PdUi.text(c, "✓", 9.5f, 800, PdUi.ON_PRIMARY);
+            check.setGravity(android.view.Gravity.CENTER);
+            check.setBackground(PdUi.rounded(0xFFF3EFE6, 0, c, 8));
+            check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            check.setTag("check");
+            FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(PdUi.dp(c, 16), PdUi.dp(c, 16),
+                    android.view.Gravity.TOP | android.view.Gravity.END);
+            clp.topMargin = PdUi.dp(c, 4);
+            clp.setMarginEnd(PdUi.dp(c, 4));
+            f.addView(check, clp);
+            // Names stay for screen readers only.
+            f.setContentDescription(i < names.length ? names[i] : null);
+            f.setTag(id);
+            f.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(android.widget.RadioButton.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(id.equals(HomeBackground.current(c)));
+                }
+            });
+            f.setOnClickListener(v -> {
+                if (id.equals(HomeBackground.current(c))) return;
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                HomeBackground.set(c, id);
+                markBackground(frames);
+                host.backgroundChanged();
+            });
+            frames.add(f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PdUi.dp(c, 112), PdUi.dp(c, 52));
+            if (i > 0) lp.setMarginStart(PdUi.dp(c, 8));
+            // Room for the 2 dp ring around the picked one.
+            lp.topMargin = lp.bottomMargin = PdUi.dp(c, 2);
+            if (i == 0) lp.setMarginStart(PdUi.dp(c, 2));
+            strip.addView(f, lp);
+        }
+        markBackground(frames);
+        g.addView(hs, new LinearLayout.LayoutParams(-1, -2));
+        addSection(col, R.string.pd_set_bg, g);
+    }
+
+    private void markBackground(List<FrameLayout> frames) {
+        String cur = HomeBackground.current(c);
+        for (FrameLayout f : frames) {
+            boolean on = cur.equals(f.getTag());
+            f.setForeground(PdUi.rounded(0, on ? 0xFFF3EFE6 : PdUi.GLASS_STROKE, c, 12));
+            if (on) ((android.graphics.drawable.GradientDrawable) f.getForeground()).setStroke(PdUi.dp(c, 2), 0xFFF3EFE6);
+            f.setAlpha(on ? 1f : 0.82f);
+            View check = f.findViewWithTag("check");
+            if (check != null) check.setVisibility(on ? View.VISIBLE : View.GONE);
+            f.setSelected(on);
+        }
     }
 
     private void addSection(LinearLayout col, int label, LinearLayout group) {
