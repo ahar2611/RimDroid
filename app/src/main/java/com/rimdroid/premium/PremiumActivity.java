@@ -145,6 +145,7 @@ public class PremiumActivity extends AppCompatActivity {
                 showPage(page);
                 pushAfterGame();
                 afterGameCheck();
+                new Thread(() -> ReportSender.flushQueue(getApplicationContext()), "rd-report-queue").start();
             });
         }, "rd-home").start();
     }
@@ -256,7 +257,21 @@ public class PremiumActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    /** Settings > Report a problem: the logs of this game copy, handed to any app the player picks. */
+    /** "Share instead" on the report form: the old share sheet. */
+    private final androidx.activity.result.ActivityResultLauncher<Intent> reportForm =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                    r -> { if (r.getResultCode() == RESULT_FIRST_USER) reportProblem(); });
+
+    /** Settings > Report a problem: the short form that posts to the Rimverse Discord (D1). */
+    void openReportForm(String area) {
+        GameInstance gi = instance();
+        Intent i = new Intent(this, ReportActivity.class);
+        if (gi != null) i.putExtra(ReportActivity.EXTRA_INSTANCE, gi.getName());
+        if (area != null) i.putExtra(ReportActivity.EXTRA_AREA, area);
+        reportForm.launch(i);
+    }
+
+    /** The logs of this game copy, handed to any app the player picks ("Share instead", crash sheet). */
     void reportProblem() {
         GameInstance gi = instance();
         if (gi == null) return;

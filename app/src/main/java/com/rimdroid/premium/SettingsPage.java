@@ -215,7 +215,7 @@ final class SettingsPage {
         ver.setClickable(true);
         ver.setOnClickListener(v -> tapVersion(ver, version));
         PdUi.addRow(g, ver);
-        PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_report), null, v -> host.reportProblem()));
+        PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_report), null, v -> host.openReportForm(null)));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_licenses), null, v -> showLicenses()));
         addSection(col, R.string.pd_set_about, g);
     }

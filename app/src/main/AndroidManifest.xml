@@ -72,6 +72,14 @@
             android:theme="@style/Theme.RimDroid.Premium" />
 
         <activity
+            android:name=".premium.ReportActivity"
+            android:exported="false"
+            android:screenOrientation="fullUser"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.RimDroid.Premium" />
+
+        <activity
             android:name=".premium.WorkshopActivity"
             android:exported="false"
             android:screenOrientation="fullUser"

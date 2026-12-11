@@ -842,4 +842,22 @@ In the cloud: %2$s
     <string name="pd_crash_not_now">Not now</string>
     <string name="pd_set_crash_recovery">Offer recovery after a crash</string>
     <string name="pd_set_seamless">Seamless start</string>
+    <string name="pd_rp_title">Report a problem</string>
+    <string name="pd_rp_what">What happened?</string>
+    <string name="pd_rp_steps">How can we make it happen? (optional)</string>
+    <string name="pd_rp_log">Attach log</string>
+    <string name="pd_rp_shot">Attach screenshot</string>
+    <string name="pd_rp_shot_none">None</string>
+    <string name="pd_rp_shot_added">Added · tap to remove</string>
+    <string name="pd_rp_discord">Your Discord name, so we can reply (optional)</string>
+    <string name="pd_rp_info">What gets sent</string>
+    <string name="pd_rp_share">Share instead</string>
+    <string name="pd_rp_send">Send</string>
+    <string name="pd_rp_sending">Sending…</string>
+    <string name="pd_rp_too_short">Tell us a little more first.</string>
+    <string name="pd_rp_sent">Sent. Thanks!</string>
+    <string name="pd_rp_open_discord">Open in Discord</string>
+    <string name="pd_rp_done">Done</string>
+    <string name="pd_rp_queued">Saved for later</string>
+    <string name="pd_rp_queued_meta">It goes out on its own once you\'re back online.</string>
 </resources>
