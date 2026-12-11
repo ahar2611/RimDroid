@@ -234,6 +234,9 @@ final class SettingsPage {
         LinearLayout wr = PdUi.row(c, c.getString(R.string.pd_set_whats_new), null, wn);
         wr.setOnClickListener(v -> wn.toggle());
         PdUi.addRow(g, wr);
+
+        PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_st_title), null,
+                v -> host.showPage(PremiumActivity.PAGE_STORAGE)));
         addSection(col, R.string.pd_set_game, g);
     }
 

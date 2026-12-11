@@ -42,7 +42,7 @@ import java.io.File;
 public class PremiumActivity extends AppCompatActivity {
 
     static final String PAGE_HOME = "home", PAGE_COLONIES = "colonies", PAGE_MODS = "mods",
-            PAGE_SETTINGS = "settings", PAGE_STORE = "store";
+            PAGE_SETTINGS = "settings", PAGE_STORE = "store", PAGE_STORAGE = "storage";
     /** A page to show when Home comes back to the front (the Workshop's "Go to Mods"). */
     private static String pageOnReturn;
 
@@ -100,6 +100,7 @@ public class PremiumActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 // Back from a page returns Home; Back on Home leaves the app as usual.
+                if (PAGE_STORAGE.equals(page)) { showPage(PAGE_SETTINGS); return; }
                 if (!PAGE_HOME.equals(page)) { showPage(PAGE_HOME); return; }
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
@@ -191,7 +192,8 @@ public class PremiumActivity extends AppCompatActivity {
         String[] pages = {PAGE_HOME, PAGE_COLONIES, PAGE_MODS, PAGE_STORE, PAGE_SETTINGS};
         for (int i = 0; i < ids.length; i++) {
             View v = findViewById(ids[i]);
-            if (v != null) v.setSelected(pages[i].equals(page));
+            // Storage is a page of Settings: Settings stays lit on the rail.
+            if (v != null) v.setSelected(pages[i].equals(PAGE_STORAGE.equals(page) ? PAGE_SETTINGS : page));
         }
     }
 
@@ -239,6 +241,7 @@ public class PremiumActivity extends AppCompatActivity {
             case PAGE_COLONIES: colonies = new ColoniesPage(this); content = colonies.build(); break;
             case PAGE_MODS: mods = new ModsPage(this); content = mods.build(); break;
             case PAGE_STORE: content = new StorePage(this).build(); break;
+            case PAGE_STORAGE: content = new StoragePage(this).build(); break;
             default: content = new SettingsPage(this).build(); break;
         }
         holder.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
