@@ -26,6 +26,8 @@ public final class HomeModel {
     public String colonyName;
     /** When that save was written, in ms; 0 when there is none. */
     public long savedAt;
+    /** That save's file name without .rws (what Continue loads); null with no saves. */
+    public String saveName;
     /** Optional details the Mobile UI mod writes on save / exit (launcher/last-session.properties). */
     public String day;
     public String colonists;
@@ -77,6 +79,7 @@ public final class HomeModel {
             }
         }
         if (newest != null) {
+            m.saveName = newest.getName().substring(0, newest.getName().length() - 4);
             String name = colonyNameOf(newest);
             // A colony the player never named: a friendly stand-in, never a save's file name.
             m.colonyName = name != null ? name : "Your colony";

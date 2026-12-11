@@ -217,6 +217,11 @@ final class SettingsPage {
         LinearLayout vr = PdUi.row(c, c.getString(R.string.pd_set_phone_votes), null, votes);
         vr.setOnClickListener(v -> votes.toggle());
         PdUi.addRow(g, vr);
+        MaterialSwitch sc = PdUi.toggle(c, AppShortcuts.switchedOn());
+        sc.setOnCheckedChangeListener((b, on) -> AppShortcuts.setSwitchedOn(c, on));
+        LinearLayout scr = PdUi.row(c, c.getString(R.string.pd_set_app_shortcuts), null, sc);
+        scr.setOnClickListener(v -> sc.toggle());
+        PdUi.addRow(g, scr);
         LinearLayout[] icon = new LinearLayout[1];
         icon[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_icon), AppIcon.label(AppIcon.current(c)),
                 v -> showIconPicker(icon[0]));

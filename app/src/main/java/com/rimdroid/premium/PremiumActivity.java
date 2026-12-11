@@ -54,6 +54,7 @@ public class PremiumActivity extends AppCompatActivity {
     private Bitmap heroBitmap;
     private boolean launching;
     private String page = PAGE_HOME;
+    private boolean continueOnLoad;
     private ColoniesPage colonies;
     private ModsPage mods;
     private File pendingExport;
@@ -103,6 +104,15 @@ public class PremiumActivity extends AppCompatActivity {
         });
         String restored = savedInstanceState != null ? savedInstanceState.getString(STATE_PAGE) : null;
         page = restored != null ? restored : PAGE_HOME;
+        // App icon shortcuts (B5): a page, or Continue once Home knows the newest save.
+        Intent start = getIntent();
+        if (savedInstanceState == null && start != null) {
+            if (AppShortcuts.ACTION_OPEN_PAGE.equals(start.getAction()) && start.getStringExtra(AppShortcuts.EXTRA_PAGE) != null)
+                page = start.getStringExtra(AppShortcuts.EXTRA_PAGE);
+            else if (AppShortcuts.ACTION_CONTINUE.equals(start.getAction()))
+                continueOnLoad = true;
+            setIntent(new Intent(this, PremiumActivity.class));
+        }
         selectNav();
 
         findViewById(R.id.pd_play).setOnClickListener(v -> play());
@@ -144,6 +154,11 @@ public class PremiumActivity extends AppCompatActivity {
                 // Pages show what may have changed while away (a new save, a downloaded mod).
                 showPage(page);
                 pushAfterGame();
+                AppShortcuts.publish(getApplicationContext(), m);
+                if (continueOnLoad) {
+                    continueOnLoad = false;
+                    if (m.saveName != null) { play(m.saveName, false); return; }
+                }
                 afterGameCheck();
                 new Thread(() -> ReportSender.flushQueue(getApplicationContext()), "rd-report-queue").start();
             });
