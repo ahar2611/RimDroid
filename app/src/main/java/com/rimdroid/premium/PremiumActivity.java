@@ -51,6 +51,7 @@ public class PremiumActivity extends AppCompatActivity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HomeModel model;
+    private WhatsNewCard whatsNew;
     private Bitmap heroBitmap;
     private boolean launching;
     private String page = PAGE_HOME;
@@ -86,6 +87,9 @@ public class PremiumActivity extends AppCompatActivity {
             v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
+
+        whatsNew = new WhatsNewCard(this);
+        if (savedInstanceState == null) whatsNew.checkInBackground();
 
         bindPage(R.id.pd_nav_home, PAGE_HOME);
         bindPage(R.id.pd_nav_colonies, PAGE_COLONIES);
@@ -208,6 +212,7 @@ public class PremiumActivity extends AppCompatActivity {
         View update = findViewById(R.id.pd_update);
         if (update != null && !home) update.setVisibility(View.GONE);
         findViewById(R.id.pd_dim).setVisibility(home ? View.GONE : View.VISIBLE);
+        if (whatsNew != null) whatsNew.refresh(home);
         // Pages sit on frosted glass: the same art, blurred, under a lighter dim.
         ImageView heroView = findViewById(R.id.pd_hero);
         if (heroBitmap == null) {

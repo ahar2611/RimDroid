@@ -228,6 +228,12 @@ final class SettingsPage {
         LinearLayout lr = PdUi.row(c, c.getString(R.string.pd_set_save_library), null, lib);
         lr.setOnClickListener(v -> lib.toggle());
         PdUi.addRow(g, lr);
+
+        MaterialSwitch wn = PdUi.toggle(c, WhatsNew.switchedOn());
+        wn.setOnCheckedChangeListener((b, on) -> WhatsNew.setSwitchedOn(on));
+        LinearLayout wr = PdUi.row(c, c.getString(R.string.pd_set_whats_new), null, wn);
+        wr.setOnClickListener(v -> wn.toggle());
+        PdUi.addRow(g, wr);
         addSection(col, R.string.pd_set_game, g);
     }
 

@@ -668,6 +668,11 @@ In the cloud: %2$s
     <string name="pd_mf_not_now">Not now</string>
     <string name="pd_mf_fix">Fix and play</string>
     <string name="pd_mf_failed">Couldn\'t change the mod list</string>
+    <string name="pd_wn_title">What\'s new</string>
+    <string name="pd_wn_version">Version %1$s</string>
+    <string name="pd_wn_all">All notes</string>
+    <string name="pd_wn_ok">Got it</string>
+    <string name="pd_set_whats_new">What\'s new after updates</string>
     <string name="pd_set_save_library">Mod warnings on saves</string>
     <string name="pd_c_latest">Latest · %1$s</string>
     <string name="pd_c_latest_only">Latest</string>
