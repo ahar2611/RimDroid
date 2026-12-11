@@ -29,6 +29,8 @@ import java.util.List;
  */
 public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     public static final String EXTRA_INSTANCE = "rimdroid.instance";
+    /** A save for the Mobile UI mod to load straight away (crash recovery's "Restore last autosave"). */
+    public static final String EXTRA_LOAD_SAVE = "rimverse.load_save";
     private static final String TAG = "RimDroid/clr";
     private static boolean started;   // one runtime per process
 
@@ -493,6 +495,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             // reach Steam itself, so the Mobile UI menu only asks for the switch when it is off.
             android.system.Os.setenv("RIMVERSE_CLOUD_SYNC",
                     com.rimdroid.premium.CloudSync.isOn(this) ? "1" : "0", true);
+            // A save to open at once, skipping the main menu (name without .rws); unset = the menu.
+            String load = getIntent().getStringExtra(EXTRA_LOAD_SAVE);
+            if (load != null) android.system.Os.setenv("RIMVERSE_LOAD", load, true);
+            else android.system.Os.unsetenv("RIMVERSE_LOAD");
             // Texture compression tier (Settings → Video), on this engine the smallest texture side
             // that libvulkan.so's shrink takes (see vulkan_wrapper.c): No = only the giants, the
             // 8192 atlas pages and such; Low = the 1024 sprites too; Ultra low = from 512.

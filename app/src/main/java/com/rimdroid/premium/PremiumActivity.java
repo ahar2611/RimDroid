@@ -144,6 +144,7 @@ public class PremiumActivity extends AppCompatActivity {
                 // Pages show what may have changed while away (a new save, a downloaded mod).
                 showPage(page);
                 pushAfterGame();
+                afterGameCheck();
             });
         }, "rd-home").start();
     }
@@ -532,7 +533,13 @@ public class PremiumActivity extends AppCompatActivity {
         ui.postDelayed(hideNote, 2600);
     }
 
-    void play() {
+    void play() { play(null, false); }
+
+    /**
+     * Starts the game. {@code loadSave}: a save the Mobile UI mod opens at once (null = main menu);
+     * {@code noExtraMods}: one run with only the game, its expansions, Harmony and Mobile UI.
+     */
+    void play(String loadSave, boolean noExtraMods) {
         if (launching) return;
         if (InstanceShortcuts.bringRunningGameToFront(this)) return;
         GameInstance gi = model == null ? null : model.instance;
@@ -561,14 +568,52 @@ public class PremiumActivity extends AppCompatActivity {
                         .putString(KEY_PUSH_PENDING, gi.getName()).apply();
             }
             SafeStart.settle(getApplicationContext(), gameDir);
+            CrashWatch.restoreMods(gi);   // a run without extra mods lasts one run only
             BundledMobileUiMod.sync(getApplicationContext(), gameDir);
+            if (noExtraMods) CrashWatch.modsOffForOneRun(gi);
             LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
             ui.post(() -> {
                 if (isFinishing()) return;
-                startActivity(DotnetEngine.launchIntent(this, gi));
+                CrashWatch.started(gi);
+                Intent game = DotnetEngine.launchIntent(this, gi);
+                if (loadSave != null) game.putExtra(com.rimdroid.ClrActivity.EXTRA_LOAD_SAVE, loadSave);
+                startActivity(game);
                 overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             });
         }, "rd-play").start();
+    }
+
+    /** After a game: put a run without extra mods back, and offer a way back in after a crash. */
+    private void afterGameCheck() {
+        if (InstanceShortcuts.isGameRunning(this)) return;
+        GameInstance gi = model == null ? null : model.instance;
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            if (gi != null) CrashWatch.restoreMods(gi);
+            CrashWatch.Crash crash = CrashWatch.check(app);
+            if (crash == null || gi == null || !crash.instance.equals(gi.getName())) return;
+            String autosave = CrashWatch.newestAutosave(gi);
+            ui.post(() -> { if (!isFinishing()) showCrashSheet(crash, autosave); });
+        }, "rd-crash-check").start();
+    }
+
+    private void showCrashSheet(CrashWatch.Crash crash, String autosave) {
+        Sheet sh = new Sheet(this, getString(R.string.pd_crash_title))
+                .message(getString(crash.startsBadly ? R.string.pd_crash_meta_again : R.string.pd_crash_meta))
+                .cancelLabel(getString(R.string.pd_crash_not_now));
+        Runnable restore = () -> play(autosave, false);
+        Runnable noMods = () -> play(null, true);
+        Runnable share = this::reportProblem;
+        if (crash.startsBadly || autosave == null) {
+            if (autosave != null) sh.item(getString(R.string.pd_crash_restore), restore);
+            sh.item(getString(R.string.pd_crash_share), share);
+            sh.confirm(getString(R.string.pd_crash_no_mods), false, noMods);
+        } else {
+            sh.item(getString(R.string.pd_crash_no_mods), noMods);
+            sh.item(getString(R.string.pd_crash_share), share);
+            sh.confirm(getString(R.string.pd_crash_restore), false, restore);
+        }
+        sh.show();
     }
 
     /** The instance whose saves go up to Steam Cloud once its game has closed. */

@@ -833,4 +833,12 @@ In the cloud: %2$s
     <string name="pd_report_failed">Couldn\'t gather the logs</string>
     <string name="pd_report_title">Send the report with</string>
     <string name="pd_report_subject">Rimverse Mobile problem report</string>
+    <string name="pd_crash_title">Rimverse closed unexpectedly</string>
+    <string name="pd_crash_meta">Pick up where your colony last saved, or start once with only the core mods.</string>
+    <string name="pd_crash_meta_again">It stopped twice while starting. One start with only the core mods usually gets it going.</string>
+    <string name="pd_crash_restore">Restore last autosave</string>
+    <string name="pd_crash_no_mods">Start without extra mods</string>
+    <string name="pd_crash_share">Share log</string>
+    <string name="pd_crash_not_now">Not now</string>
+    <string name="pd_set_crash_recovery">Offer recovery after a crash</string>
 </resources>

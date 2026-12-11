@@ -34,6 +34,7 @@ final class Sheet {
     private final List<Boolean> danger = new ArrayList<>();
     private final List<Boolean> checked = new ArrayList<>();
     private CharSequence confirm;
+    private CharSequence cancelLabel;
     private boolean confirmDanger;
     private Runnable onConfirm;
     private boolean single;
@@ -46,6 +47,9 @@ final class Sheet {
     }
 
     Sheet message(CharSequence m) { this.message = m; return this; }
+
+    /** The question's way out, when "Cancel" isn't the right word ("Not now"). */
+    Sheet cancelLabel(CharSequence l) { this.cancelLabel = l; return this; }
 
     /** Own content under the title (the app icon grid), scrolling like the rows do. */
     Sheet content(View v) { this.content = v; return this; }
@@ -145,7 +149,8 @@ final class Sheet {
             bar.setBaselineAligned(false);
             bar.setPadding(PdUi.dp(a, 16), PdUi.dp(a, 6), PdUi.dp(a, 16), 0);
             if (!single) {
-                TextView cancel = PdUi.ghostButton(a, a.getString(android.R.string.cancel), v -> d.dismiss());
+                TextView cancel = PdUi.ghostButton(a,
+                        cancelLabel != null ? cancelLabel : a.getString(android.R.string.cancel), v -> d.dismiss());
                 bar.addView(cancel, new LinearLayout.LayoutParams(0, PdUi.dp(a, 48), 1f));
             }
             TextView go;

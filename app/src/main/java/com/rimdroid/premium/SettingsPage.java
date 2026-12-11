@@ -133,6 +133,12 @@ final class SettingsPage {
         LinearLayout hr = PdUi.row(c, c.getString(R.string.pd_set_haptics), null, haptics);
         hr.setOnClickListener(v -> haptics.toggle());
         PdUi.addRow(g, hr);
+
+        MaterialSwitch recovery = PdUi.toggle(c, CrashWatch.switchedOn());
+        recovery.setOnCheckedChangeListener((b, on) -> CrashWatch.setSwitchedOn(on));
+        LinearLayout rr = PdUi.row(c, c.getString(R.string.pd_set_crash_recovery), null, recovery);
+        rr.setOnClickListener(v -> recovery.toggle());
+        PdUi.addRow(g, rr);
         addSection(col, R.string.pd_set_game, g);
     }
 
