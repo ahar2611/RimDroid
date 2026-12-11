@@ -321,11 +321,11 @@
         </provider>
 
         <!-- Home screen widget (B6): the last colony and Continue, in two sizes. -->
-        <receiver android:name=".premium.ColonyWidget$Small" android:exported="false" android:label="@string/pd_w_name_small">
+        <receiver android:name=".premium.ColonyWidget$Small" android:exported="false" android:label="@string/pd_wg_name_small">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/pd_widget_small_info" />
         </receiver>
-        <receiver android:name=".premium.ColonyWidget$Wide" android:exported="false" android:label="@string/pd_w_name_wide">
+        <receiver android:name=".premium.ColonyWidget$Wide" android:exported="false" android:label="@string/pd_wg_name_wide">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/pd_widget_wide_info" />
         </receiver>

@@ -20,6 +20,6 @@
             android:drawableStart="@drawable/ic_pd_widget_play" android:drawablePadding="6dp"
             android:paddingStart="10dp" android:paddingEnd="10dp"
             android:fontFamily="sans-serif" android:textStyle="bold" android:textSize="12.5sp" android:textColor="#15120E"
-            android:singleLine="true" android:ellipsize="end" android:text="@string/pd_w_continue" />
+            android:singleLine="true" android:ellipsize="end" android:text="@string/pd_wg_continue" />
     </LinearLayout>
 </FrameLayout>

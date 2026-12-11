@@ -6,4 +6,4 @@
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:initialLayout="@layout/pd_widget_wide" android:previewLayout="@layout/pd_widget_wide"
-    android:previewImage="@drawable/pd_widget_art" android:description="@string/pd_w_desc" />
+    android:previewImage="@drawable/pd_widget_art" android:description="@string/pd_wg_desc" />

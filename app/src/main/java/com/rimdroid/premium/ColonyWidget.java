@@ -85,10 +85,10 @@ public class ColonyWidget extends AppWidgetProvider {
         String name, meta;
         if (m == null || m.instance == null) {
             name = c.getString(R.string.pd_brand);
-            meta = c.getString(R.string.pd_w_no_game);
+            meta = c.getString(R.string.pd_wg_no_game);
         } else if (!hasSave) {
             name = c.getString(R.string.pd_new_colony_title);
-            meta = c.getString(R.string.pd_w_no_save);
+            meta = c.getString(R.string.pd_wg_no_save);
         } else {
             name = m.colonyName != null ? m.colonyName : c.getString(R.string.pd_sc_continue);
             meta = meta(m, kind.wide());
@@ -96,13 +96,13 @@ public class ColonyWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.pd_w_name, name);
         v.setTextViewText(R.id.pd_w_meta, meta);
         v.setViewVisibility(R.id.pd_w_meta, meta.isEmpty() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.pd_w_button, c.getString(hasSave ? R.string.pd_w_continue
-                : m != null && m.instance != null ? R.string.pd_w_start : R.string.pd_w_open));
+        v.setTextViewText(R.id.pd_w_button, c.getString(hasSave ? R.string.pd_wg_continue
+                : m != null && m.instance != null ? R.string.pd_wg_start : R.string.pd_wg_open));
         if (kind.wide()) {
-            v.setTextViewText(R.id.pd_w_label, c.getString(hasSave ? R.string.pd_w_label : R.string.pd_w_label_new));
+            v.setTextViewText(R.id.pd_w_label, c.getString(hasSave ? R.string.pd_wg_label : R.string.pd_wg_label_new));
             boolean saved = hasSave && m.savedAt > 0;
             v.setViewVisibility(R.id.pd_w_saved, saved ? View.VISIBLE : View.GONE);
-            if (saved) v.setTextViewText(R.id.pd_w_saved, c.getString(R.string.pd_w_saved,
+            if (saved) v.setTextViewText(R.id.pd_w_saved, c.getString(R.string.pd_wg_saved,
                     HomeModel.ago(m.savedAt, System.currentTimeMillis())));
         }
 
