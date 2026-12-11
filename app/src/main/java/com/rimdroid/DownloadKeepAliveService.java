@@ -63,6 +63,9 @@ public class DownloadKeepAliveService extends Service {
 
     /** True from onStartCommand until the service ends: progress goes into its notification. */
     private static volatile boolean foreground;
+
+    /** True while a download keeps the service in the foreground. */
+    public static boolean running() { return foreground; }
     private static long lastProgressMs;
     private static int lastProgress = -1;
 
