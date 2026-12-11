@@ -636,6 +636,39 @@ In the cloud: %2$s
     <string name="pd_c_backups">Backups</string>
     <string name="pd_c_backups_meta">Tap one to bring it back as a save.</string>
     <string name="pd_c_day">Day %1$d</string>
+    <plurals name="pd_c_colonists">
+        <item quantity="one">%1$d colonist</item>
+        <item quantity="other">%1$d colonists</item>
+    </plurals>
+    <plurals name="pd_mf_missing">
+        <item quantity="one">%1$d mod missing</item>
+        <item quantity="other">%1$d mods missing</item>
+    </plurals>
+    <plurals name="pd_mf_extra">
+        <item quantity="one">%1$d extra mod</item>
+        <item quantity="other">%1$d extra mods</item>
+    </plurals>
+    <string name="pd_mf_order">Mod order differs</string>
+    <string name="pd_mf_title">%1$s used other mods</string>
+    <string name="pd_mf_meta">Fix and play only changes which mods are on. Nothing is deleted.</string>
+    <string name="pd_mf_missing_h">Missing · %1$d</string>
+    <string name="pd_mf_extra_h">Not in this save · %1$d</string>
+    <string name="pd_mf_order_h">Order</string>
+    <plurals name="pd_mf_order_n">
+        <item quantity="one">%1$d mod goes back to the order this save had.</item>
+        <item quantity="other">%1$d mods go back to the order this save had.</item>
+    </plurals>
+    <string name="pd_mf_by">by %1$s</string>
+    <string name="pd_mf_download">Download</string>
+    <string name="pd_mf_downloading">Downloading</string>
+    <string name="pd_mf_turns_on">Turns on</string>
+    <string name="pd_mf_not_here">Not on this phone</string>
+    <string name="pd_mf_off">Off for this save</string>
+    <string name="pd_mf_installed">Stays installed</string>
+    <string name="pd_mf_not_now">Not now</string>
+    <string name="pd_mf_fix">Fix and play</string>
+    <string name="pd_mf_failed">Couldn\'t change the mod list</string>
+    <string name="pd_set_save_library">Mod warnings on saves</string>
     <string name="pd_c_latest">Latest · %1$s</string>
     <string name="pd_c_latest_only">Latest</string>
     <string name="pd_c_back_up">Back up</string>

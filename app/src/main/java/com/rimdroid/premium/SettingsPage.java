@@ -222,6 +222,12 @@ final class SettingsPage {
         LinearLayout sr = PdUi.row(c, c.getString(R.string.pd_set_seamless), null, seamless);
         sr.setOnClickListener(v -> seamless.toggle());
         PdUi.addRow(g, sr);
+
+        MaterialSwitch lib = PdUi.toggle(c, SaveMods.switchedOn());
+        lib.setOnCheckedChangeListener((b, on) -> SaveMods.setSwitchedOn(on));
+        LinearLayout lr = PdUi.row(c, c.getString(R.string.pd_set_save_library), null, lib);
+        lr.setOnClickListener(v -> lib.toggle());
+        PdUi.addRow(g, lr);
         addSection(col, R.string.pd_set_game, g);
     }
 

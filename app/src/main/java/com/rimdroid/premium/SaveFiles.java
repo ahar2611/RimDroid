@@ -32,6 +32,10 @@ final class SaveFiles {
         final String colony;      // the name the player gave it, or "Your colony"
         final int day;            // in-game day, 0 when unknown
         final long savedAt;
+        String storyteller;       // "Cassandra", or null
+        int colonists = -1;       // from the mod's note on the save, -1 when unknown
+        /** The mods the save was made with, in load order (lower-case packageIds), with names and Workshop ids. */
+        List<String> modIds = new ArrayList<>(), modNames = new ArrayList<>(), modSteamIds = new ArrayList<>();
         Save(File file, String colony, int day) {
             this.file = file;
             this.colony = colony;
@@ -64,7 +68,13 @@ final class SaveFiles {
         Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         for (File f : fs) {
             Info i = info(f);
-            out.add(new Save(f, i.colony != null ? i.colony : "Your colony", i.day));
+            Save s = new Save(f, i.colony != null ? i.colony : "Your colony", i.day);
+            s.storyteller = i.storyteller;
+            s.modIds = i.modIds;
+            s.modNames = i.modNames;
+            s.modSteamIds = i.modSteamIds;
+            s.colonists = colonists(gi, f);
+            out.add(s);
         }
         return out;
     }
@@ -72,6 +82,65 @@ final class SaveFiles {
     static final class Info {
         String colony;
         int day;
+        String storyteller;
+        List<String> modIds = new ArrayList<>(), modNames = new ArrayList<>(), modSteamIds = new ArrayList<>();
+    }
+
+    /**
+     * Colonists in a save: the Mobile UI mod's note beside it (RimDroid/SaveInfo/&lt;name&gt;.properties,
+     * "colonists"), or for the newest save the last session's. -1 when neither knows.
+     */
+    static int colonists(GameInstance gi, File save) {
+        File user = gi.getUserDataDir();
+        String label = save.getName().endsWith(".rws") ? save.getName().substring(0, save.getName().length() - 4) : save.getName();
+        File note = new File(user, "RimDroid/SaveInfo/" + label + ".properties");
+        int n = readInt(note, "colonists");
+        if (n >= 0) return n;
+        File session = new File(user, "RimDroid/last-session.properties");
+        if (session.isFile() && session.lastModified() >= save.lastModified() - 120_000) {
+            java.util.Properties p = load(session);
+            if (p != null && label.equals(p.getProperty("save"))) return parseCount(p.getProperty("colonists"));
+        }
+        return -1;
+    }
+
+    private static int readInt(File f, String key) {
+        if (!f.isFile()) return -1;
+        java.util.Properties p = load(f);
+        return p == null ? -1 : parseCount(p.getProperty(key));
+    }
+
+    /** "5", or "5 colonists": the number at the start. */
+    private static int parseCount(String v) {
+        if (v == null) return -1;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*(\\d+)").matcher(v);
+        return m.find() ? Integer.parseInt(m.group(1)) : -1;
+    }
+
+    private static java.util.Properties load(File f) {
+        java.util.Properties p = new java.util.Properties();
+        try (java.io.Reader r = new java.io.InputStreamReader(new FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8)) {
+            p.load(r);
+            return p;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static final java.util.regex.Pattern LI = java.util.regex.Pattern.compile("<li>(.*?)</li>", java.util.regex.Pattern.DOTALL);
+
+    /** The &lt;li&gt; items of one list in the save's &lt;meta&gt;. */
+    private static List<String> metaList(String meta, String tag, boolean lower) {
+        List<String> out = new ArrayList<>();
+        int a = meta.indexOf("<" + tag + ">");
+        int b = a < 0 ? -1 : meta.indexOf("</" + tag + ">", a);
+        if (a < 0 || b < 0) return out;
+        java.util.regex.Matcher m = LI.matcher(meta.substring(a, b));
+        while (m.find()) {
+            String v = HomeModel.unescape(m.group(1).trim());
+            out.add(lower ? v.toLowerCase(Locale.ROOT) : v);
+        }
+        return out;
     }
 
     private static final Map<String, Info> CACHE = new HashMap<>();
@@ -86,11 +155,34 @@ final class SaveFiles {
         Info info = new Info();
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
                 new FileInputStream(save), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
-            boolean inFactions = false, playerFaction = false;
+            boolean inFactions = false, playerFaction = false, inMeta = true, inTeller = false;
+            StringBuilder meta = new StringBuilder();
             long read = 0;
             for (String line; (line = r.readLine()) != null && read < 64L * 1024 * 1024; ) {
                 read += line.length() + 1;
+                if (inMeta) {
+                    // The header: game version and the mods the save was made with.
+                    if (meta.length() < 512 * 1024) meta.append(line).append('\n');
+                    if (line.contains("</meta>") || line.contains("<game>")) {
+                        inMeta = false;
+                        String m = meta.toString();
+                        info.modIds = metaList(m, "modIds", true);
+                        info.modNames = metaList(m, "modNames", false);
+                        info.modSteamIds = metaList(m, "modSteamIds", false);
+                    }
+                }
                 if (!inFactions) {
+                    if (info.storyteller == null) {
+                        if (line.contains("<storyteller>")) inTeller = true;
+                        if (inTeller) {
+                            int i = line.indexOf("<def>");
+                            int j = i < 0 ? -1 : line.indexOf("</def>", i);
+                            if (j > i) {
+                                info.storyteller = storytellerName(line.substring(i + 5, j).trim());
+                                inTeller = false;
+                            }
+                        }
+                    }
                     if (info.day == 0) {
                         int i = line.indexOf("<ticksGame>");
                         if (i >= 0) {
@@ -119,6 +211,13 @@ final class SaveFiles {
         } catch (Exception ignored) { /* a stand-in name is shown */ }
         synchronized (CACHE) { CACHE.put(key, info); }
         return info;
+    }
+
+    /** "Cassandra" from CassandraClassic, Cassandra or a mod's own storyteller def. */
+    static String storytellerName(String def) {
+        if (def.isEmpty()) return null;
+        String n = def.replaceAll("(Classic|Basic)$", "");
+        return n.isEmpty() ? def : n.replaceAll("([a-z])([A-Z])", "$1 $2");
     }
 
     /** A copy into the backups; returns the copy, or null when it failed. */

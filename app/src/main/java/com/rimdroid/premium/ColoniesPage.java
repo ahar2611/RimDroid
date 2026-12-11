@@ -112,11 +112,24 @@ final class ColoniesPage {
         if (gi == null) return;
         new Thread(() -> {
             List<SaveFiles.Save> saves = SaveFiles.list(gi);
-            host.runOnUiThread(() -> fill(saves));
+            host.runOnUiThread(() -> fill(saves, null));
+            if (!SaveMods.switchedOn() || saves.isEmpty()) return;
+            // Then each save's mods against the ones on now: the warnings come in a moment later.
+            java.util.Map<File, SaveMods.Check> checks = new java.util.HashMap<>();
+            try {
+                SaveMods.Now now = new SaveMods.Now(new File(gi.getGamePath()));
+                for (SaveFiles.Save s : saves) {
+                    SaveMods.Check c = SaveMods.check(now, s);
+                    if (c != null && c.differs()) checks.put(s.file, c);
+                }
+            } catch (Exception e) {
+                android.util.Log.w("RimDroid/Colonies", "mod check failed: " + e);
+            }
+            if (!checks.isEmpty()) host.runOnUiThread(() -> fill(saves, checks));
         }, "rd-colonies").start();
     }
 
-    private void fill(List<SaveFiles.Save> saves) {
+    private void fill(List<SaveFiles.Save> saves, java.util.Map<File, SaveMods.Check> checks) {
         if (host.isFinishing()) return;
         list.removeAllViews();
         String n = saves.isEmpty() ? "" : c.getResources().getQuantityString(R.plurals.pd_c_count, saves.size(), saves.size());
@@ -135,7 +148,7 @@ final class ColoniesPage {
         // A small phone on its side: narrower cards, so the next one peeks in and shows there's more.
         boolean narrow = c.getResources().getConfiguration().screenWidthDp < 720;
         for (int i = 0; i < saves.size(); i++) {
-            View card = card(saves.get(i), i == 0, now, port);
+            View card = card(saves.get(i), i == 0, now, port, checks == null ? null : checks.get(saves.get(i).file));
             LinearLayout.LayoutParams lp = port
                     ? new LinearLayout.LayoutParams(-1, PdUi.dp(c, 104))
                     : new LinearLayout.LayoutParams(PdUi.dp(c, narrow ? 200 : 232), tall ? PdUi.dp(c, 340) : -1, 1f);
@@ -147,7 +160,7 @@ final class ColoniesPage {
         }
     }
 
-    private View card(SaveFiles.Save s, boolean latest, long now, boolean port) {
+    private View card(SaveFiles.Save s, boolean latest, long now, boolean port, SaveMods.Check check) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(port ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         card.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, 0, c, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
@@ -172,9 +185,12 @@ final class ColoniesPage {
         texts.setGravity(port ? Gravity.CENTER_VERTICAL : Gravity.TOP);
         texts.setPadding(PdUi.dp(c, 14), PdUi.dp(c, 12), PdUi.dp(c, 14), PdUi.dp(c, 14));
         texts.addView(PdUi.oneLine(PdUi.text(c, s.colony, 16, 700, PdUi.TEXT)));
+        // Day, colonists and storyteller (what each is known of); when none, how long ago.
         StringBuilder meta = new StringBuilder();
-        if (s.day > 0) meta.append(c.getString(R.string.pd_c_day, s.day)).append("  ·  ");
-        meta.append(HomeModel.ago(s.savedAt, now));
+        if (s.day > 0) meta.append(c.getString(R.string.pd_c_day, s.day));
+        if (s.colonists >= 0) sep(meta).append(c.getResources().getQuantityString(R.plurals.pd_c_colonists, s.colonists, s.colonists));
+        if (s.storyteller != null) sep(meta).append(s.storyteller);
+        if (s.colonists < 0 && s.storyteller == null) sep(meta).append(HomeModel.ago(s.savedAt, now));
         TextView m = PdUi.oneLine(PdUi.text(c, meta, 12.5f, 400, PdUi.MUTED));
         m.setPadding(0, PdUi.dp(c, 5), 0, 0);
         texts.addView(m);
@@ -185,9 +201,51 @@ final class ColoniesPage {
         f.setPadding(0, PdUi.dp(c, 6), 0, 0);
         // Kept (invisible) so every card stays the same height.
         if (same && !latest) f.setVisibility(View.INVISIBLE);
-        texts.addView(f);
+        if (check != null) {
+            // The save's mods differ from the ones on now: a small amber chip in the file line's place.
+            texts.addView(warning(s, check));
+        } else {
+            texts.addView(f);
+        }
         card.addView(texts, port ? new LinearLayout.LayoutParams(0, -1, 1f) : new LinearLayout.LayoutParams(-1, -2));
         return card;
+    }
+
+    private static StringBuilder sep(StringBuilder sb) {
+        if (sb.length() > 0) sb.append("  ·  ");
+        return sb;
+    }
+
+    private View warning(SaveFiles.Save s, SaveMods.Check check) {
+        String label;
+        if (!check.missing.isEmpty())
+            label = c.getResources().getQuantityString(R.plurals.pd_mf_missing, check.missing.size(), check.missing.size());
+        else if (!check.extra.isEmpty())
+            label = c.getResources().getQuantityString(R.plurals.pd_mf_extra, check.extra.size(), check.extra.size());
+        else label = c.getString(R.string.pd_mf_order);
+        LinearLayout chip = new LinearLayout(c);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(PdUi.dp(c, 10), 0, PdUi.dp(c, 12), 0);
+        chip.setBackground(PdUi.pressable(c, PdUi.rounded(0x29EDB24C, 0, c, 100), 100));
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(R.drawable.ic_pd_warning);
+        icon.setColorFilter(PdUi.AMBER_TEXT);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chip.addView(icon, new LinearLayout.LayoutParams(PdUi.dp(c, 14), PdUi.dp(c, 14)));
+        TextView t = PdUi.oneLine(PdUi.text(c, label, 12, 600, PdUi.AMBER_TEXT));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.setMarginStart(PdUi.dp(c, 6));
+        chip.addView(t, tlp);
+        chip.setContentDescription(label);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(v -> new ModFixSheet(host, s, check, () -> refresh()).show());
+        // The chip is 32 dp to look at; the space around it on the card still takes the tap.
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, PdUi.dp(c, 32));
+        lp.topMargin = PdUi.dp(c, 6);
+        chip.setLayoutParams(lp);
+        return chip;
     }
 
     private void showActions(View anchor, SaveFiles.Save s) {
