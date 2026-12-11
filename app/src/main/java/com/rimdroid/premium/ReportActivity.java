@@ -160,7 +160,17 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     private EditText field(String hint, int lines, int max) {
-        EditText e = new EditText(this, null, 0, R.style.PdField);
+        // Keep the platform EditText style (focus, touch, selection) and dress it like PdField.
+        // new EditText(ctx, null, 0, R.style.PdField) drops editTextStyle, so the field never takes focus.
+        EditText e = new EditText(this);
+        e.setTypeface(PdUi.inter(this, 400));
+        e.setTextColor(getColor(R.color.pd_text));
+        e.setHintTextColor(getColor(R.color.pd_text_faint));
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        e.setBackgroundResource(R.drawable.pd_field);
+        int ph = PdUi.dp(this, 16), pv = PdUi.dp(this, lines > 1 ? 12 : 0);
+        e.setPaddingRelative(ph, pv, ph, pv);
+        e.setTextCursorDrawable(null);
         e.setHint(hint);
         e.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(max) });
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
