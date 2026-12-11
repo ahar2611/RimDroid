@@ -715,6 +715,17 @@ In the cloud: %2$s
     <string name="pd_st_delete">Delete</string>
     <string name="pd_st_freed">Freed %1$s</string>
     <string name="pd_st_freed_none">Nothing was removed</string>
+    <string name="pd_w_name_small">Colony</string>
+    <string name="pd_w_name_wide">Colony, wide</string>
+    <string name="pd_w_desc">Your last colony, one tap from Continue</string>
+    <string name="pd_w_continue">Continue</string>
+    <string name="pd_w_start">Start a colony</string>
+    <string name="pd_w_open">Open</string>
+    <string name="pd_w_label">CONTINUE</string>
+    <string name="pd_w_label_new">READY</string>
+    <string name="pd_w_saved">Saved %1$s</string>
+    <string name="pd_w_no_save">No save yet</string>
+    <string name="pd_w_no_game">Set up RimWorld to play</string>
     <string name="pd_set_save_library">Mod warnings on saves</string>
     <string name="pd_c_latest">Latest · %1$s</string>
     <string name="pd_c_latest_only">Latest</string>

@@ -152,6 +152,8 @@ public class PremiumActivity extends AppCompatActivity {
         new Thread(() -> {
             HomeModel m = HomeModel.load();
             Bitmap hero = m.snapshot != null ? decodeHero(m.snapshot) : null;
+            // Back from the game (or anywhere): the home screen widget shows the same colony.
+            ColonyWidget.updateAll(getApplicationContext(), m);
             ui.post(() -> {
                 if (isFinishing()) return;
                 bind(m, hero);
