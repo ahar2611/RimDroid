@@ -32,6 +32,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     public static final String EXTRA_INSTANCE = "rimdroid.instance";
     /** A save for the Mobile UI mod to load straight away (crash recovery's "Restore last autosave"). */
     public static final String EXTRA_LOAD_SAVE = "rimverse.load_save";
+    /** Seamless start (L1): the picture Home showed (a file) and the colony's name, for the cover. */
+    public static final String EXTRA_START_IMAGE = "rimverse.start_image";
+    public static final String EXTRA_START_TITLE = "rimverse.start_title";
+    public static final String EXTRA_SEAMLESS = "rimverse.seamless";
     private static final String TAG = "RimDroid/clr";
     private static boolean started;   // one runtime per process
 
@@ -52,6 +56,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     // 1 << 6 is taken by pause-on-leave (PR 3).
     /** The Mobile UI mod sets this while one of the game's text fields has the cursor. */
     private static final int MOD_FLAG_TEXT_FIELD   = 1 << 7;
+    /** Bridge v2 (L1): the mod now draws the start cover itself, so the app's cover can go. */
+    private static final int MOD_FLAG_START_COVER  = 1 << 8;
     private static final int ACTION_BACK             = 1;
     private static final int ACTION_TWO_FINGER_PAUSE = 3;
 
@@ -580,6 +586,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         setContentView(root);
         root.requestApplyInsets();
         addOverlay(root);
+        addStartCover(root);
         // A physical mouse: Android's own pointer hidden, the drawn cursor is the only one
         // (TouchInput.mouseTo moves it); it doubled up with the drawn one (Mali tester, 2026-10-16).
         android.view.PointerIcon noPointer =
@@ -656,6 +663,14 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             String load = getIntent().getStringExtra(EXTRA_LOAD_SAVE);
             if (load != null) android.system.Os.setenv("RIMVERSE_LOAD", load, true);
             else android.system.Os.unsetenv("RIMVERSE_LOAD");
+            // Seamless start: the same picture and title the app's cover shows, for the mod to keep up
+            // until the menu (or the save) is ready, then cross-fade into the game.
+            String startImage = getIntent().getStringExtra(EXTRA_START_IMAGE);
+            String startTitle = getIntent().getStringExtra(EXTRA_START_TITLE);
+            if (startImage != null) android.system.Os.setenv("RIMVERSE_START_IMAGE", startImage, true);
+            else android.system.Os.unsetenv("RIMVERSE_START_IMAGE");
+            if (startTitle != null) android.system.Os.setenv("RIMVERSE_START_TITLE", startTitle, true);
+            else android.system.Os.unsetenv("RIMVERSE_START_TITLE");
             // Texture compression tier (Settings → Video), on this engine the smallest texture side
             // that libvulkan.so's shrink takes (see vulkan_wrapper.c): No = only the giants, the
             // 8192 atlas pages and such; Low = the 1024 sprites too; Ultra low = from 512.
@@ -806,6 +821,98 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         Log.i(TAG, "display mode " + w + "x" + h + " @ " + best.getRefreshRate() + " Hz (was " + current.getRefreshRate() + ")");
         return best.getRefreshRate();
     }
+
+    // ---- Seamless start (L1) ----
+    private android.view.View startCover;
+    private long coverShownMs, modUpMs;
+
+    /**
+     * The picture Home showed (the colony's snapshot, or Home's art), its title and a thin moving line,
+     * over everything from this screen's first frame, so tapping Play looks like one picture until
+     * the game is ready. It goes once the mod draws the same cover (bridge v2), or, with an older
+     * mod, once the mod is up; after 3 minutes in any case.
+     */
+    private void addStartCover(android.widget.FrameLayout root) {
+        if (!getIntent().getBooleanExtra(EXTRA_SEAMLESS, false) || started) return;
+        android.content.Context c = this;
+        android.widget.FrameLayout cover = new android.widget.FrameLayout(c);
+        cover.setBackgroundColor(0xFF000000);
+        cover.setClickable(true);   // nothing reaches the game underneath
+        android.widget.ImageView pic = new android.widget.ImageView(c);
+        pic.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        String path = getIntent().getStringExtra(EXTRA_START_IMAGE);
+        android.graphics.Bitmap bmp = path != null ? android.graphics.BitmapFactory.decodeFile(path) : null;
+        if (bmp != null) pic.setImageBitmap(bmp);
+        else pic.setImageResource(R.drawable.pd_bg_planet);
+        cover.addView(pic, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        android.view.View shade = new android.view.View(c);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xCC08080E, 0x0008080E}));
+        cover.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        float d = getResources().getDisplayMetrics().density;
+        String title = getIntent().getStringExtra(EXTRA_START_TITLE);
+        if (title != null) {
+            TextView t = new TextView(c);
+            t.setText(title);
+            t.setTextColor(0xFFF3EFE6);
+            t.setTextSize(26);
+            t.setTypeface(Typeface.create(Typeface.DEFAULT, 800, false));
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            android.widget.FrameLayout.LayoutParams tlp = new android.widget.FrameLayout.LayoutParams(-2, -2,
+                    android.view.Gravity.BOTTOM | android.view.Gravity.START);
+            tlp.leftMargin = Math.round(40 * d);
+            tlp.bottomMargin = Math.round(34 * d);
+            cover.addView(t, tlp);
+        }
+        // A thin cream line sweeping along the bottom edge: it's working.
+        android.widget.FrameLayout track = new android.widget.FrameLayout(c);
+        track.setBackgroundColor(0x22F3EFE6);
+        android.view.View bar = new android.view.View(c);
+        bar.setBackgroundColor(0xFFF3EFE6);
+        int barW = Math.round(120 * d);
+        track.addView(bar, new android.widget.FrameLayout.LayoutParams(barW, -1));
+        cover.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Math.max(2, Math.round(2 * d)),
+                android.view.Gravity.BOTTOM));
+        android.animation.ObjectAnimator sweep = android.animation.ObjectAnimator.ofFloat(bar, "translationX",
+                -barW, getResources().getDisplayMetrics().widthPixels);
+        sweep.setDuration(1400);
+        sweep.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        sweep.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        sweep.start();
+        root.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        startCover = cover;
+        coverShownMs = android.os.SystemClock.uptimeMillis();
+        ui.postDelayed(coverWatch, 200);
+    }
+
+    private final Runnable coverWatch = new Runnable() {
+        @Override public void run() {
+            android.view.View cover = startCover;
+            if (cover == null) return;
+            int flags = safeModFlags();
+            int modBridge = 1;
+            if (clrHostReady) { try { modBridge = nativeGetModBridgeVersion(); } catch (UnsatisfiedLinkError ignored) {} }
+            boolean modCovers = (flags & MOD_FLAG_START_COVER) != 0;
+            long now = android.os.SystemClock.uptimeMillis();
+            boolean modUp = (flags & MOD_FLAG_INIT) != 0;
+            if (modUp && modUpMs == 0) modUpMs = now;
+            // An older mod draws no cover; a newer one that hasn't put its cover up 10 s after starting
+            // isn't going to.
+            boolean noModCover = modUp && (modBridge < 2 || now - modUpMs > 10_000);
+            boolean timedOut = now - coverShownMs > 180_000;
+            if (modCovers || noModCover || timedOut) {
+                startCover = null;
+                // The mod shows the same picture: a quick swap. Otherwise a gentler fade.
+                cover.animate().alpha(0f).setDuration(modCovers ? 120 : 300)
+                        .withEndAction(() -> { if (cover.getParent() instanceof android.view.ViewGroup)
+                            ((android.view.ViewGroup) cover.getParent()).removeView(cover); }).start();
+                return;
+            }
+            ui.postDelayed(this, 100);
+        }
+    };
 
     private void addOverlay(android.widget.FrameLayout root) {
         LauncherPreferences prefs = LauncherPreferences.getSingleton();

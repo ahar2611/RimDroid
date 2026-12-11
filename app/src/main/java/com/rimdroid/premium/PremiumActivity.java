@@ -572,13 +572,18 @@ public class PremiumActivity extends AppCompatActivity {
             BundledMobileUiMod.sync(getApplicationContext(), gameDir);
             if (noExtraMods) CrashWatch.modsOffForOneRun(gi);
             LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
+            Intent game = DotnetEngine.launchIntent(this, gi);
+            if (loadSave != null) game.putExtra(com.rimdroid.ClrActivity.EXTRA_LOAD_SAVE, loadSave);
+            HomeModel shown = model;
+            SeamlessStart.prepare(getApplicationContext(), game, shown);
+            boolean seamless = game.getBooleanExtra(com.rimdroid.ClrActivity.EXTRA_SEAMLESS, false);
             ui.post(() -> {
                 if (isFinishing()) return;
                 CrashWatch.started(gi);
-                Intent game = DotnetEngine.launchIntent(this, gi);
-                if (loadSave != null) game.putExtra(com.rimdroid.ClrActivity.EXTRA_LOAD_SAVE, loadSave);
                 startActivity(game);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                // Seamless: no animation; the game screen opens on the same picture.
+                if (seamless) overridePendingTransition(0, 0);
+                else overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             });
         }, "rd-play").start();
     }

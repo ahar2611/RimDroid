@@ -139,6 +139,12 @@ final class SettingsPage {
         LinearLayout rr = PdUi.row(c, c.getString(R.string.pd_set_crash_recovery), null, recovery);
         rr.setOnClickListener(v -> recovery.toggle());
         PdUi.addRow(g, rr);
+
+        MaterialSwitch seamless = PdUi.toggle(c, SeamlessStart.switchedOn());
+        seamless.setOnCheckedChangeListener((b, on) -> SeamlessStart.setSwitchedOn(on));
+        LinearLayout sr = PdUi.row(c, c.getString(R.string.pd_set_seamless), null, seamless);
+        sr.setOnClickListener(v -> seamless.toggle());
+        PdUi.addRow(g, sr);
         addSection(col, R.string.pd_set_game, g);
     }
 
