@@ -9,7 +9,10 @@ import android.content.Context;
 
 import java.io.File;
 
-/** Sends saved reports as soon as the device is online again, without waiting for the launcher to open. */
+/**
+ * Sends saved reports (and a waiting device result) as soon as the device is online again,
+ * without waiting for the launcher to open.
+ */
 public class ReportJob extends JobService {
     private static final int JOB_ID = 0x52500001;
 
@@ -27,8 +30,9 @@ public class ReportJob extends JobService {
     public boolean onStartJob(JobParameters params) {
         new Thread(() -> {
             ReportSender.flushQueue(getApplicationContext(), true);
+            DeviceResults.flush(getApplicationContext());
             File[] left = new File(getFilesDir(), "report-queue").listFiles(File::isDirectory);
-            jobFinished(params, left != null && left.length > 0);
+            jobFinished(params, (left != null && left.length > 0) || DeviceResults.waiting(getApplicationContext()));
         }, "rd-report-job").start();
         return true;
     }

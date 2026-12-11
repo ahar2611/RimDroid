@@ -153,6 +153,8 @@ final class ModsPage {
         List<String> order;
         ModSorter.Result sorted;
         Map<String, ModList.Mod> byId;
+        Map<String, String> workshopIds = new java.util.HashMap<>();   // packageId -> Workshop id
+        Map<String, PhoneVotes.Vote> votes = java.util.Collections.emptyMap();
     }
 
     void refresh() {
@@ -162,6 +164,9 @@ final class ModsPage {
         new Thread(() -> {
             State s = load(app, gi);
             host.runOnUiThread(() -> fill(s));
+            // Phone votes (D5): the kept copy shows at once; a newer one fills in when it arrives.
+            Map<String, PhoneVotes.Vote> fresh = PhoneVotes.refresh(app);
+            if (fresh != null) host.runOnUiThread(() -> { s.votes = fresh; fill(s); });
         }, "rd-mods").start();
     }
 
@@ -183,7 +188,10 @@ final class ModsPage {
         for (ModList.Mod m : all) {
             if (m.official || ModList.BUILTIN.equals(m.packageId)) continue;
             s.mods.add(m);
+            String ws = PhoneVotes.workshopId(m.folder);
+            if (ws != null) s.workshopIds.put(m.packageId, ws);
         }
+        if (PhoneVotes.switchedOn()) s.votes = PhoneVotes.cached(app);
         Collections.sort(s.mods, (a, b) -> {
             boolean ab = MOBILE_UI.equalsIgnoreCase(a.packageId), bb = MOBILE_UI.equalsIgnoreCase(b.packageId);
             if (ab != bb) return ab ? -1 : 1;
@@ -225,6 +233,15 @@ final class ModsPage {
         sw.setEnabled(s.editable);
         end.addView(sw);
         LinearLayout row = PdUi.row(c, m.name, sub, end);
+        String ws = s.workshopIds.get(m.packageId);
+        PhoneVotes.Vote vote = ws != null && PhoneVotes.switchedOn() ? s.votes.get(ws) : null;
+        String voteText = PhoneVotes.badge(c, vote);
+        if (voteText != null && row.getChildAt(0) instanceof LinearLayout) {
+            TextView vb = PdUi.badge(c, voteText, PhoneVotes.color(vote));
+            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-2, -2);
+            vlp.topMargin = PdUi.dp(c, 6);
+            ((LinearLayout) row.getChildAt(0)).addView(vb, vlp);
+        }
         sw.setOnCheckedChangeListener((b, checked) -> toggle(s, m, checked));
         row.setOnLongClickListener(v -> { showActions(v, s, m); return true; });
         row.setOnClickListener(v -> { if (s.editable) sw.toggle(); });

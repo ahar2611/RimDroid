@@ -118,6 +118,8 @@ static uint64_t g_save_gen = 0, g_save_ack_gen = 0;
 static int g_mod_bridge_version = 1;
 // Battery and thermal state, kept current by ClrActivity (on change, at most every 30 s).
 static int g_battery_pct = -1, g_battery_charging = 0, g_thermal = -1;
+// Colony size for real-device results (D2), set by the mod when a colony loads or grows.
+static int g_colonists = -1, g_map_size = -1;
 
 static void push_action_locked(int action) {
     int next = (g_action_tail + 1) % ACTION_Q_CAP;
@@ -238,6 +240,24 @@ __attribute__((visibility("default"))) void rd_clr_share(const char* path, const
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     if (jp) (*env)->DeleteLocalRef(env, jp);
     if (jt) (*env)->DeleteLocalRef(env, jt);
+}
+
+// Colonists on the player's maps and the main map's width in cells (-1 = unknown). Cheap; call it
+// when a colony loads and now and then after (e.g. once an in-game day).
+__attribute__((visibility("default"))) void rd_clr_set_colony_info(int colonists, int map_size) {
+    pthread_mutex_lock(&g_bridge_lock);
+    g_colonists = colonists;
+    g_map_size = map_size;
+    pthread_mutex_unlock(&g_bridge_lock);
+}
+
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeGetColonyInfo(JNIEnv* env, jclass clazz, jintArray out) {
+    (void)clazz;
+    if (!out || (*env)->GetArrayLength(env, out) < 2) return;
+    pthread_mutex_lock(&g_bridge_lock);
+    jint v[2] = { g_colonists, g_map_size };
+    pthread_mutex_unlock(&g_bridge_lock);
+    (*env)->SetIntArrayRegion(env, out, 0, 2, v);
 }
 
 JNIEXPORT jint JNICALL Java_com_rimdroid_ClrActivity_nativeGetModBridgeVersion(JNIEnv* env, jclass clazz) {

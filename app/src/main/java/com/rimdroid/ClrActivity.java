@@ -68,6 +68,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static native void nativeBeginPauseSave(int timeoutMs);
     private static native int nativeGetModBridgeVersion();
     private static native void nativeSetBattery(int percent, int charging, int thermal);
+    /** Colonists and map size the mod last reported (rd_clr_set_colony_info), -1 when unknown. */
+    private static native void nativeGetColonyInfo(int[] out);
 
     private int cutLeft, cutTop, cutRight, cutBottom;
 
@@ -464,6 +466,30 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private Handler perfHandler;
     private long fpsLastCount, fpsLastTimeMs;
 
+    // Real-device results (D2): a frame-rate record of this session, kept whether or not the player
+    // shares it (the launcher decides; nothing leaves the phone from here).
+    private final com.rimdroid.premium.DeviceResults.Session session = new com.rimdroid.premium.DeviceResults.Session();
+    private GameInstance sessionInstance;
+    private int sessionTicks;
+    private final Runnable sessionTick = new Runnable() {
+        @Override public void run() {
+            long frames = -1;
+            try { frames = frameCount(); } catch (UnsatisfiedLinkError ignored) {}
+            session.tick(frames, (safeModFlags() & MOD_FLAG_IN_GAME) != 0 && hasWindowFocus());
+            // Kept on disk once a minute too: quitting from the game's menu ends the process at once.
+            if (++sessionTicks % 60 == 0) saveSession();
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    private void saveSession() {
+        int[] info = { -1, -1 };
+        if (clrHostReady) { try { nativeGetColonyInfo(info); } catch (UnsatisfiedLinkError ignored) {} }
+        GameInstance gi = sessionInstance;
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> session.save(app, gi, info[0], info[1]), "rd-session").start();
+    }
+
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         current = this;
@@ -607,6 +633,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         String name = getIntent().getStringExtra(EXTRA_INSTANCE);
         GameInstance gi = name != null ? new GameInstance(name) : null;
         if (gi == null) { finish(); return; }
+        sessionInstance = gi;
         logFile = new File(gi.getGamePath(), "dotnet.log");
         text.setText("RimWorld 1.7 on .NET (experimental)\n" + gi.getGamePath() + "\n\n");
         if (started) { tail(); return; }
@@ -1000,6 +1027,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (inputManager != null) inputManager.registerInputDeviceListener(padListener, null);
         refreshGamepadControls();
         startBatteryWatch();
+        ui.removeCallbacks(sessionTick);
+        ui.post(sessionTick);
     }
 
     @Override protected void onPause() {
@@ -1023,6 +1052,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         ui.removeCallbacks(textFieldWatch);
         if (perfHandler != null) perfHandler.removeCallbacks(perfTick);
         stopBatteryWatch();
+        ui.removeCallbacks(sessionTick);
+        session.pause();
+        saveSession();
     }
 
     @Override protected void onDestroy() {

@@ -279,6 +279,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         });
         // The download buttons on every card call back into this (assets/workshop/queue-buttons.js).
         web.addJavascriptInterface(new Bridge(), "RimDroidWorkshop");
+        loadVotes();
     }
 
     private SharedPreferences prefs() {
@@ -351,8 +352,30 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         web.evaluateJavascript(buttonsScript, null);
     }
 
-    /** All the page can do through this is add or remove a Workshop id in our list. */
+    /** "Works on phone" tallies (D5), read once per visit; the page asks per card. */
+    private volatile Map<String, PhoneVotes.Vote> votes = java.util.Collections.emptyMap();
+
+    private void loadVotes() {
+        if (!PhoneVotes.switchedOn()) return;
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            votes = PhoneVotes.cached(app);
+            Map<String, PhoneVotes.Vote> fresh = PhoneVotes.refresh(app);
+            if (fresh != null) votes = fresh;
+            runOnUiThread(this::injectButtons);
+        }, "rd-ws-votes").start();
+    }
+
+    /** All the page can do through this is add or remove a Workshop id in our list, and read votes. */
     private final class Bridge {
+        /** "works|Works on phone · 14", "slow|…", "broken|…", or "" for no badge. */
+        @android.webkit.JavascriptInterface
+        public String voteBadge(String id) {
+            PhoneVotes.Vote v = votes.get(id == null ? "" : id.trim());
+            String text = PhoneVotes.badge(WorkshopActivity.this, v);
+            return text == null ? "" : v.verdict + "|" + text;
+        }
+
         @android.webkit.JavascriptInterface
         public boolean isQueued(String id) {
             long n = parseId(id);

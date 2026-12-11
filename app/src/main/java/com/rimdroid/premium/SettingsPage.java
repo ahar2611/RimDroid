@@ -205,6 +205,18 @@ final class SettingsPage {
 
     private void addAbout(LinearLayout col) {
         LinearLayout g = PdUi.group(c);
+        // Real-device results (D2): off until the player says yes.
+        MaterialSwitch share = PdUi.toggle(c, DeviceResults.switchedOn());
+        share.setOnCheckedChangeListener((b, on) -> DeviceResults.setSwitchedOn(on));
+        LinearLayout shr = PdUi.row(c, c.getString(R.string.pd_set_share_results),
+                c.getString(R.string.pd_set_share_results_meta), share);
+        shr.setOnClickListener(v -> share.toggle());
+        PdUi.addRow(g, shr);
+        MaterialSwitch votes = PdUi.toggle(c, PhoneVotes.switchedOn());
+        votes.setOnCheckedChangeListener((b, on) -> PhoneVotes.setSwitchedOn(on));
+        LinearLayout vr = PdUi.row(c, c.getString(R.string.pd_set_phone_votes), null, votes);
+        vr.setOnClickListener(v -> votes.toggle());
+        PdUi.addRow(g, vr);
         LinearLayout[] icon = new LinearLayout[1];
         icon[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_icon), AppIcon.label(AppIcon.current(c)),
                 v -> showIconPicker(icon[0]));

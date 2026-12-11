@@ -610,11 +610,29 @@ public class PremiumActivity extends AppCompatActivity {
         android.content.Context app = getApplicationContext();
         new Thread(() -> {
             if (gi != null) CrashWatch.restoreMods(gi);
+            boolean ask = DeviceResults.afterGame(app);
             CrashWatch.Crash crash = CrashWatch.check(app);
-            if (crash == null || gi == null || !crash.instance.equals(gi.getName())) return;
+            if (crash == null || gi == null || !crash.instance.equals(gi.getName())) {
+                if (ask) ui.post(() -> { if (!isFinishing()) askDeviceResults(); });
+                return;
+            }
             String autosave = CrashWatch.newestAutosave(gi);
             ui.post(() -> { if (!isFinishing()) showCrashSheet(crash, autosave); });
         }, "rd-crash-check").start();
+    }
+
+    /** Asked once, after the third game: share how the game runs on this phone (D2)? */
+    private void askDeviceResults() {
+        DeviceResults.markAsked();
+        android.content.Context app = getApplicationContext();
+        new Sheet(this, getString(R.string.pd_dr_ask_title))
+                .message(getString(R.string.pd_dr_ask_meta))
+                .cancelLabel(getString(R.string.pd_crash_not_now))
+                .confirm(getString(R.string.pd_dr_ask_yes), false, () -> {
+                    DeviceResults.setSwitchedOn(true);
+                    new Thread(() -> DeviceResults.flush(app), "rd-device-results").start();
+                })
+                .show();
     }
 
     private void showCrashSheet(CrashWatch.Crash crash, String autosave) {

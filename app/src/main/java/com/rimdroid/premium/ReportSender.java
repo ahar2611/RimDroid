@@ -109,7 +109,7 @@ final class ReportSender {
         return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    private static String modVersion(GameInstance gi) {
+    static String modVersion(GameInstance gi) {
         File about = new File(gi.getGamePath(), "Mods/RimWorldMobileUI/About/About.xml");
         try {
             String x = new String(Files.readAllBytes(about.toPath()), StandardCharsets.UTF_8);
