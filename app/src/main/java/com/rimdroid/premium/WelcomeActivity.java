@@ -163,7 +163,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             if (!preview && !signInOnly && HomeModel.hasGame()) { goHome(); return; }   // a game arrived another way
             // Signed in already: straight to setup (not in the preview, which is for looking around).
             SteamAccount account = preview || signInOnly ? null : SteamAccount.load(this);
-            if (account != null) s.startWithSession(this, account);
+            if (account != null) { PdUi.askNotificationsOnce(this); s.startWithSession(this, account); }
         }
         s.attach(this);
         if (!s.isRunning() && s.phase() != PremiumSetup.Phase.FAILED) show(mode == Mode.FORM ? Mode.FORM : Mode.WELCOME);
@@ -203,7 +203,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             s.reset();
             if (signInOnly) { show(Mode.FORM); return; }
             SteamAccount account = SteamAccount.load(this);
-            if (account != null) s.startWithSession(this, account);
+            if (account != null) { PdUi.askNotificationsOnce(this); s.startWithSession(this, account); }
             else show(Mode.FORM);
             return;
         }
@@ -217,7 +217,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             formError = null;
             pass.setText("");
             if (signInOnly) s.startSignInOnly(this, u, p);
-            else s.startWithPassword(this, u, p);
+            else { PdUi.askNotificationsOnce(this); s.startWithPassword(this, u, p); }
         }
     }
 

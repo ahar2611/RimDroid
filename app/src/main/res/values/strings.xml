@@ -853,6 +853,20 @@ In the cloud: %2$s
     <string name="pd_sc_continue_long">Continue %1$s</string>
     <string name="pd_sc_colonies">Colonies</string>
     <string name="pd_sc_mods">Mods</string>
+    <string name="pd_set_ready_notices">Tell me when downloads finish</string>
+    <string name="pd_dl_game">Getting RimWorld ready</string>
+    <string name="pd_dl_game_ready">RimWorld is ready to play</string>
+    <string name="pd_dl_tap_to_play">Tap to play</string>
+    <string name="pd_dl_mods">Downloading mods</string>
+    <string name="pd_dl_mods_ready">Mods are ready</string>
+    <string name="pd_dl_installing">Putting them in the game</string>
+    <string name="pd_dl_mod_n_of">Mod %1$d of %2$d</string>
+    <string name="pd_dl_min_left">about %1$d min left</string>
+    <string name="pd_dl_hours_left">about %1$d h left</string>
+    <plurals name="pd_dl_mods_ready_meta">
+        <item quantity="one">%1$d mod added and switched on</item>
+        <item quantity="other">%1$d mods added and switched on</item>
+    </plurals>
     <string name="pd_votes_works">Works on phone · %1$d</string>
     <string name="pd_votes_slow">Slow on phone</string>
     <string name="pd_votes_broken">Broken on phone</string>

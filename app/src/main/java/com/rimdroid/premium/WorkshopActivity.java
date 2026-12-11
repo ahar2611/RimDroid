@@ -504,6 +504,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
     }
 
     private void startDownload(GameInstance gi) {
+        PdUi.askNotificationsOnce(this);
         Map<Long, String> wanted;
         synchronized (QUEUE) { wanted = new LinkedHashMap<>(QUEUE); }
         if (!WorkshopDownload.get().start(this, gi, wanted)) return;

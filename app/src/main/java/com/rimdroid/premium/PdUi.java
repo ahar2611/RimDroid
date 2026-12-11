@@ -419,4 +419,26 @@ final class PdUi {
         row.addView(t, lp);
         return row;
     }
+
+    /**
+     * Android 13+: ask once for notifications, right before the first download, so "Ready to play"
+     * can reach the player. A no is kept; we never ask again.
+     */
+    static void askNotificationsOnce(android.app.Activity a) {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        if (a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences p = com.rimdroid.LauncherPreferences.requireSingleton().getSharedPrefs();
+        if (p.getBoolean("pd_asked_notifications", false)) return;
+        p.edit().putBoolean("pd_asked_notifications", true).apply();
+        a.requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 0x5244);
+    }
+
+    /** "about 3 min left", or null when unknown. */
+    static String timeLeft(Context c, long ms) {
+        if (ms < 0) return null;
+        long min = Math.max(1, Math.round(ms / 60000.0));
+        return min >= 60 ? c.getString(com.rimdroid.R.string.pd_dl_hours_left, (min + 30) / 60)
+                : c.getString(com.rimdroid.R.string.pd_dl_min_left, min);
+    }
 }

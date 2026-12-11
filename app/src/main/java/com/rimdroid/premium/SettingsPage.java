@@ -20,6 +20,13 @@ import com.rimdroid.game.GameInstance;
  * engines, drivers, imports) waits behind Developer mode, opened by tapping the version 7 times.
  */
 final class SettingsPage {
+    private static final String KEY_READY_NOTICES = "pd_ready_notices";
+
+    /** "Ready to play" when a download finishes in the background (L9). On by default. */
+    static boolean readyNotices() {
+        return LauncherPreferences.requireSingleton().getSharedPrefs().getBoolean(KEY_READY_NOTICES, true);
+    }
+
 
     static final String KEY_DEV = "pd_dev_mode";
     private static final int TAPS = 7;
@@ -222,6 +229,12 @@ final class SettingsPage {
         LinearLayout scr = PdUi.row(c, c.getString(R.string.pd_set_app_shortcuts), null, sc);
         scr.setOnClickListener(v -> sc.toggle());
         PdUi.addRow(g, scr);
+        MaterialSwitch rd = PdUi.toggle(c, readyNotices());
+        rd.setOnCheckedChangeListener((b, on) -> LauncherPreferences.requireSingleton().getSharedPrefs()
+                .edit().putBoolean(KEY_READY_NOTICES, on).apply());
+        LinearLayout rdr = PdUi.row(c, c.getString(R.string.pd_set_ready_notices), null, rd);
+        rdr.setOnClickListener(v -> rd.toggle());
+        PdUi.addRow(g, rdr);
         LinearLayout[] icon = new LinearLayout[1];
         icon[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_icon), AppIcon.label(AppIcon.current(c)),
                 v -> showIconPicker(icon[0]));

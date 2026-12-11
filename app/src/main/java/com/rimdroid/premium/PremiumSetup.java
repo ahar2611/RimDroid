@@ -239,7 +239,13 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
         int gained = clamped - percentStart;
         long spent = now - percentStartAt;
         etaMillis = gained >= 2 && spent > 5000 ? spent * (100 - clamped) / gained : -1;
-        if (clamped != percent) { percent = clamped; notifyView(); }
+        if (clamped != percent) {
+            percent = clamped;
+            notifyView();
+            Context c = app;
+            if (c != null) DownloadKeepAliveService.progress(c, c.getString(com.rimdroid.R.string.pd_dl_game),
+                    clamped, PdUi.timeLeft(c, etaMillis));
+        }
     }
 
     @Override
@@ -280,6 +286,8 @@ public final class PremiumSetup implements SteamDownloadSpike.Listener {
                         com.rimdroid.LauncherPreferences.requireSingleton()
                                 .setLastInstanceName(previousLast != null ? previousLast : name);
                         set(Phase.DONE);
+                        if (SettingsPage.readyNotices()) DownloadKeepAliveService.ready(app,
+                                app.getString(com.rimdroid.R.string.pd_dl_game_ready), app.getString(com.rimdroid.R.string.pd_dl_tap_to_play));
                     } else {
                         fail(i.getStringExtra(InstallerService.EXTRA_MESSAGE));
                     }

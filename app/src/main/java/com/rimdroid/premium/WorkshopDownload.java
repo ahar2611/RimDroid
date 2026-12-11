@@ -87,6 +87,7 @@ final class WorkshopDownload {
     synchronized boolean start(Context ctx, GameInstance gi, Map<Long, String> wanted) {
         if (running || wanted.isEmpty()) return false;
         Context app = ctx.getApplicationContext();
+        appContext = app;
         running = true;
         index = 0;
         total = wanted.size();
@@ -129,6 +130,9 @@ final class WorkshopDownload {
                 }).outputDir(out);
         active = dl;
         changed();
+        // Keeps going in the background, with its progress in the notification.
+        try { com.rimdroid.DownloadKeepAliveService.start(app, app.getString(com.rimdroid.R.string.pd_dl_mods)); }
+        catch (RuntimeException e) { Log.w(TAG, "keep-alive refused", e); }
         new Thread(() -> {
             Result r = new Result();
             try {
@@ -155,6 +159,12 @@ final class WorkshopDownload {
                 synchronized (WorkshopDownload.this) {
                     result = r;
                     running = false;
+                }
+                com.rimdroid.DownloadKeepAliveService.stop(app);
+                int got = r.added.size() + r.updated.size();
+                if (got > 0 && !r.cancelled && SettingsPage.readyNotices()) {
+                    com.rimdroid.DownloadKeepAliveService.ready(app, app.getString(com.rimdroid.R.string.pd_dl_mods_ready),
+                            app.getResources().getQuantityString(com.rimdroid.R.plurals.pd_dl_mods_ready_meta, got, got));
                 }
                 changed();
             }
@@ -210,7 +220,16 @@ final class WorkshopDownload {
         if (!ModList.writeOrder(dir, sorted.order)) r.notSwitchedOn = true;
     }
 
+    private Context appContext;
+
     private void changed() {
+        Context c = appContext;
+        if (c != null && running && total > 0) {
+            int overall = installing ? 100 : (int) Math.min(99, ((Math.max(1, index) - 1) * 100L + percent) / total);
+            com.rimdroid.DownloadKeepAliveService.progress(c, c.getString(com.rimdroid.R.string.pd_dl_mods), overall,
+                    installing ? c.getString(com.rimdroid.R.string.pd_dl_installing)
+                            : c.getString(com.rimdroid.R.string.pd_dl_mod_n_of, Math.max(1, index), total));
+        }
         main.post(() -> {
             Watcher v;
             synchronized (this) { v = view; }
