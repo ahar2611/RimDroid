@@ -2,4 +2,7 @@
 <paths>
     <!-- The bug-report log zip is written under the app's cache dir and shared from there. -->
     <cache-path name="reports" path="reports/" />
+    <!-- The Mobile UI mod's share requests (bridge v2): files inside a game copy, or its cache drop. -->
+    <files-path name="game" path="instances/" />
+    <cache-path name="shared" path="shared/" />
 </paths>

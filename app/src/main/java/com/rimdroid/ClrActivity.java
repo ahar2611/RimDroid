@@ -1,6 +1,7 @@
 package com.rimdroid;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -59,6 +60,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static native void nativeSetTouchHold(int holding, float x, float y);
     private static native void nativeSetSafeInsets(int left, int top, int right, int bottom);
     private static native void nativeBeginPauseSave(int timeoutMs);
+    private static native int nativeGetModBridgeVersion();
+    private static native void nativeSetBattery(int percent, int charging, int thermal);
 
     private int cutLeft, cutTop, cutRight, cutBottom;
 
@@ -112,7 +115,25 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (a != null) a.triggerHaptic(kind);
     }
 
+    // Haptic kinds from the Mobile UI mod (bridge). 0-2 since v1; 3-6 since bridge v2 (F1).
+    static final int HAPTIC_TAP = 0, HAPTIC_LONG_PRESS = 1, HAPTIC_CONFIRM = 2,
+            HAPTIC_RULER = 3, HAPTIC_PLACE = 4, HAPTIC_RAID = 5, HAPTIC_DOWN = 6;
+    private long lastRulerMs;
+
+    /**
+     * The haptic vocabulary (F1): Tap, Ruler (one faint tick per cell while dragging, at most ~30 a
+     * second), Place (a soft thud), Raid (a double pulse), Down (one long buzz). Android's own
+     * touch-feedback setting turns it all off; the mod's own switches decide what it asks for. Composition primitives where the phone has them (Android
+     * 12+), predefined effects otherwise. Unknown kinds are ignored.
+     */
     private void triggerHaptic(int kind) {
+        if (kind < HAPTIC_TAP || kind > HAPTIC_DOWN) return;
+        if (!systemHapticsOn()) return;
+        if (kind == HAPTIC_RULER) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastRulerMs < 33) return;
+            lastRulerMs = now;
+        }
         try {
             android.os.Vibrator vib;
             if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -123,14 +144,11 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                 vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
             }
             if (vib != null && vib.hasVibrator()) {
-                int effect = kind == 0
-                        ? android.os.VibrationEffect.EFFECT_TICK
-                        : (kind == 2 ? android.os.VibrationEffect.EFFECT_HEAVY_CLICK
-                                     : android.os.VibrationEffect.EFFECT_CLICK);
-                vib.vibrate(android.os.VibrationEffect.createPredefined(effect));
+                vib.vibrate(hapticEffect(vib, kind));
                 return;
             }
         } catch (Throwable ignored) {}
+        if (kind > HAPTIC_CONFIRM) return;   // the view fallback has no vocabulary
         ui.post(() -> {
             if (surface != null) {
                 surface.performHapticFeedback(
@@ -138,6 +156,145 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                         android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
             }
         });
+    }
+
+    private boolean systemHapticsOn() {
+        try {
+            return android.provider.Settings.System.getInt(getContentResolver(),
+                    android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static android.os.VibrationEffect hapticEffect(android.os.Vibrator vib, int kind) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            android.os.VibrationEffect.Composition c = android.os.VibrationEffect.startComposition();
+            int P_CLICK = android.os.VibrationEffect.Composition.PRIMITIVE_CLICK;
+            int P_TICK = android.os.VibrationEffect.Composition.PRIMITIVE_TICK;
+            int P_LOW = android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK;
+            int P_THUD = android.os.VibrationEffect.Composition.PRIMITIVE_THUD;
+            boolean ok = true;
+            switch (kind) {
+                case HAPTIC_RULER:
+                    if ((ok = vib.areAllPrimitivesSupported(P_LOW))) c.addPrimitive(P_LOW, 0.45f);
+                    break;
+                case HAPTIC_PLACE:
+                    if ((ok = vib.areAllPrimitivesSupported(P_THUD))) c.addPrimitive(P_THUD, 0.8f);
+                    break;
+                case HAPTIC_RAID:
+                    if ((ok = vib.areAllPrimitivesSupported(P_CLICK))) {
+                        c.addPrimitive(P_CLICK, 1f);
+                        c.addPrimitive(P_CLICK, 1f, 110);
+                    }
+                    break;
+                case HAPTIC_TAP:
+                    if ((ok = vib.areAllPrimitivesSupported(P_TICK))) c.addPrimitive(P_TICK, 0.7f);
+                    break;
+                default:
+                    ok = false;   // LongPress, Confirm and Down keep their classic effects
+            }
+            if (ok) return c.compose();
+        }
+        switch (kind) {
+            case HAPTIC_TAP:
+            case HAPTIC_RULER: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK);
+            case HAPTIC_CONFIRM:
+            case HAPTIC_PLACE: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
+            case HAPTIC_RAID: return android.os.VibrationEffect.createWaveform(new long[]{0, 45, 110, 45}, -1);
+            case HAPTIC_DOWN: return android.os.VibrationEffect.createOneShot(420, 200);
+            default: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK);
+        }
+    }
+
+    /**
+     * Bridge v2: the mod asks for Android's share sheet (a screenshot, a log, a save) with a short
+     * text. Only files inside a game copy (files/instances) or cache/shared can be shared.
+     */
+    static void onNativeShare(String path, String text) {
+        ClrActivity a = current;
+        if (a == null) return;
+        a.ui.post(() -> a.share(path, text));
+    }
+
+    private void share(String path, String text) {
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            if (text != null) send.putExtra(Intent.EXTRA_TEXT, text);
+            send.setType("text/plain");
+            if (path != null) {
+                java.io.File f = new java.io.File(path).getCanonicalFile();
+                String files = getFilesDir().getCanonicalPath() + "/instances/",
+                        cache = getCacheDir().getCanonicalPath() + "/shared/";
+                if (!f.isFile() || !(f.getPath().startsWith(files) || f.getPath().startsWith(cache))) {
+                    Log.w(TAG, "share refused: not one of the app's own files");
+                    return;
+                }
+                android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
+                        BuildConfig.APPLICATION_ID + ".fileprovider", f);
+                String type = getContentResolver().getType(uri);
+                send.setType(type != null ? type : "application/octet-stream");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            startActivity(Intent.createChooser(send, null));
+        } catch (Throwable t) {
+            Log.w(TAG, "share failed: " + t);
+        }
+    }
+
+    // Bridge v2: battery and thermal state for the mod, pushed on change and at most every 30 s
+    // (a change of charging or thermal state goes at once).
+    private int lastPct = -2, lastCharging = -1, lastThermal = -2;
+    private long lastBatteryPushMs;
+    private final android.content.BroadcastReceiver batteryReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { pushBattery(i); }
+    };
+    private android.os.PowerManager.OnThermalStatusChangedListener thermalListener;
+
+    private void startBatteryWatch() {
+        if (!clrHostReady) return;
+        Intent sticky = registerReceiver(batteryReceiver, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null && thermalListener == null) {
+            thermalListener = status -> pushBattery(null);
+            try { pm.addThermalStatusListener(getMainExecutor(), thermalListener); } catch (Throwable ignored) {}
+        }
+        if (sticky != null) pushBattery(sticky);
+    }
+
+    private void stopBatteryWatch() {
+        try { unregisterReceiver(batteryReceiver); } catch (Throwable ignored) {}
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null && thermalListener != null) {
+            try { pm.removeThermalStatusListener(thermalListener); } catch (Throwable ignored) {}
+        }
+        thermalListener = null;
+    }
+
+    private Intent lastBatteryIntent;
+
+    private void pushBattery(Intent i) {
+        if (i != null) lastBatteryIntent = i;
+        Intent b = lastBatteryIntent;
+        int pct = -1, charging = 0;
+        if (b != null) {
+            int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            if (level >= 0 && scale > 0) pct = Math.round(level * 100f / scale);
+            int st = b.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+            charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                    || st == android.os.BatteryManager.BATTERY_STATUS_FULL ? 1 : 0;
+        }
+        int thermal = -1;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null) thermal = pm.getCurrentThermalStatus();
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean urgent = charging != lastCharging || thermal != lastThermal;
+        if (pct == lastPct && !urgent) return;
+        if (!urgent && now - lastBatteryPushMs < 30_000) return;
+        lastPct = pct; lastCharging = charging; lastThermal = thermal; lastBatteryPushMs = now;
+        try { nativeSetBattery(pct, charging, thermal); } catch (UnsatisfiedLinkError ignored) {}
     }
 
     private static int safeModFlags() {
@@ -735,6 +892,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         inputManager = (android.hardware.input.InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(padListener, null);
         refreshGamepadControls();
+        startBatteryWatch();
     }
 
     @Override protected void onPause() {
@@ -757,6 +915,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         ui.removeCallbacks(fpsTextTick);
         ui.removeCallbacks(textFieldWatch);
         if (perfHandler != null) perfHandler.removeCallbacks(perfTick);
+        stopBatteryWatch();
     }
 
     @Override protected void onDestroy() {
