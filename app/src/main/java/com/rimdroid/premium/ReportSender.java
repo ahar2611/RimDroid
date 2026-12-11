@@ -305,12 +305,15 @@ final class ReportSender {
      * Home: sends reports that waited for the network, oldest first, with growing pauses between
      * tries; drops ones older than a day. Returns how many went out. Call off the UI thread.
      */
-    static int flushQueue(Context c) {
+    static int flushQueue(Context c) { return flushQueue(c, false); }
+
+    /** @param online the system says a network is up (ReportJob), so skip the wait after a failed try. */
+    static int flushQueue(Context c, boolean online) {
         android.content.SharedPreferences p = LauncherPreferences.requireSingleton().getSharedPrefs();
         File[] dirs = new File(c.getFilesDir(), "report-queue").listFiles(File::isDirectory);
         if (dirs == null || dirs.length == 0) return 0;
         long now = System.currentTimeMillis();
-        if (now < p.getLong(KEY_NEXT_TRY, 0)) return 0;
+        if (!online && now < p.getLong(KEY_NEXT_TRY, 0)) return 0;
         java.util.Arrays.sort(dirs, (a, b) -> a.getName().compareTo(b.getName()));
         int sent = 0;
         for (File d : dirs) {
@@ -321,6 +324,7 @@ final class ReportSender {
             if (o.kind == Outcome.Kind.QUEUED) {
                 long wait = Math.min(6 * 3600_000L, Math.max(60_000L, (now - made) / 2));
                 p.edit().putLong(KEY_NEXT_TRY, now + wait).apply();
+                if (!online) ReportJob.schedule(c);
                 break;
             }
             if (o.kind == Outcome.Kind.SENT) sent++;

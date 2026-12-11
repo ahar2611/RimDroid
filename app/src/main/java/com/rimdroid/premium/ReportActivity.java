@@ -299,6 +299,7 @@ public class ReportActivity extends AppCompatActivity {
                 break;
             }
             case QUEUED:
+                ReportJob.schedule(getApplicationContext());
                 new Sheet(this, getString(R.string.pd_rp_queued)).message(getString(R.string.pd_rp_queued_meta))
                         .ok(getString(R.string.pd_rp_done), this::finish).show();
                 break;
