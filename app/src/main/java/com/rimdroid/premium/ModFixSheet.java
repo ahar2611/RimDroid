@@ -19,12 +19,15 @@ import java.util.List;
  * what is on but not in the save, how many mods change place, and "Fix and play". Two columns on
  * a phone on its side, one in portrait.
  */
-final class ModFixSheet {
+final class ModFixSheet implements WorkshopDownload.Watcher {
     private final PremiumActivity host;
     private final Context c;
     private final SaveFiles.Save save;
     private final SaveMods.Check check;
     private final Runnable afterFix;
+    /** The Download button of the mod being fetched, and that mod, while a download runs. */
+    private TextView waiting;
+    private SaveMods.Entry waitingFor;
 
     ModFixSheet(PremiumActivity host, SaveFiles.Save save, SaveMods.Check check, Runnable afterFix) {
         this.host = host;
@@ -101,7 +104,7 @@ final class ModFixSheet {
             TextView b = PdUi.ghostButton(c, c.getString(R.string.pd_mf_download), null);
             b.setTextSize(13);
             b.setOnClickListener(v -> download(e, b));
-            if (WorkshopDownload.get().isRunning()) downloading(b);
+            if (WorkshopDownload.get().isRunning()) { downloading(b); watch(e, b); }
             b.setLayoutParams(new LinearLayout.LayoutParams(-2, PdUi.dp(c, 40)));
             end = b;
         } else {
@@ -148,7 +151,48 @@ final class ModFixSheet {
         GameInstance gi = host.instance();
         if (gi == null || WorkshopDownload.get().isRunning()) return;
         PdUi.askNotificationsOnce(host);
-        if (WorkshopDownload.get().start(host, gi, Collections.singletonMap(e.workshopId, e.name))) downloading(b);
+        if (WorkshopDownload.get().start(host, gi, Collections.singletonMap(e.workshopId, e.name))) {
+            downloading(b);
+            watch(e, b);
+        }
+    }
+
+    /** Follows the download, so the row says how it went even if the app was away meanwhile. */
+    private void watch(SaveMods.Entry e, TextView b) {
+        waiting = b;
+        waitingFor = e;
+        WorkshopDownload.get().setView(this);
+    }
+
+    @Override public void onDownloadChanged() {
+        if (WorkshopDownload.get().isRunning() || waiting == null) return;
+        WorkshopDownload.get().clearView(this);
+        TextView b = waiting;
+        SaveMods.Entry e = waitingFor;
+        waiting = null;
+        waitingFor = null;
+        GameInstance gi = host.instance();
+        if (gi == null) return;
+        File dir = new File(gi.getGamePath());
+        new Thread(() -> {
+            boolean have = false;
+            for (com.rimdroid.mods.ModList.Mod m : com.rimdroid.mods.ModList.installed(dir))
+                if (SaveMods.norm(m.packageId).equals(e.packageId)) { have = true; break; }
+            boolean added = have;
+            host.runOnUiThread(() -> {
+                if (host.isFinishing()) return;
+                if (added) {
+                    b.setText(R.string.pd_mf_added);
+                    b.setTextColor(PdUi.OK);
+                    b.setAlpha(1f);
+                    b.setEnabled(false);
+                } else {
+                    b.setText(R.string.pd_mf_download);
+                    b.setAlpha(1f);
+                    b.setEnabled(true);
+                }
+            });
+        }, "rd-modfix-check").start();
     }
 
     /**
