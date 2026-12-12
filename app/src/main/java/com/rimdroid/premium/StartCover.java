@@ -56,7 +56,7 @@ public final class StartCover implements Choreographer.FrameCallback {
     private final FrameLayout cover;
     /** Black over the cover while the screen turns to landscape; lifts once it has turned. */
     private final View veil;
-    private int landFrames;
+    private long wideSinceMs;
     private boolean veilLifting;
     private final TextView stepText;
     private final View[] dots = new View[4];
@@ -207,9 +207,12 @@ public final class StartCover implements Choreographer.FrameCallback {
     /** Two frames drawn wide (the turn is done), or 1.5 s at most: the black fades off the cover. */
     private void liftVeil(long now) {
         if (veilLifting) return;
+        // Landscape layout comes before the screen has finished turning: the system's own rotation
+        // animation still shows the cover sideways for a few frames. Stay black until it has settled.
         boolean wide = cover.getWidth() > cover.getHeight() && cover.getHeight() > 0;
-        landFrames = wide ? landFrames + 1 : 0;
-        if (landFrames < 3 && now - shownMs < 1500) return;
+        if (!wide) wideSinceMs = 0;
+        else if (wideSinceMs == 0) wideSinceMs = now;
+        if ((wideSinceMs == 0 || now - wideSinceMs < 380) && now - shownMs < 2000) return;
         veilLifting = true;
         veil.animate().alpha(0f).setStartDelay(40).setDuration(360)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
@@ -244,6 +247,9 @@ public final class StartCover implements Choreographer.FrameCallback {
         boolean done, quick = false;
         if (settled && bridge >= 4) {
             done = (flags & FLAG_START_DONE) != 0;
+        } else if (modUp && !settled) {
+            // The mod's version isn't known yet; its early START_COVER only means "leave" for old mods.
+            done = false;
         } else {
             boolean modCovers = (flags & FLAG_START_COVER) != 0;
             boolean noModCover = settled && (bridge < 2 || now - modUpMs > 10_000);
