@@ -109,7 +109,8 @@ final class SaveMods {
             if (saveIds.contains(id)) continue;
             saveIds.add(id);
             ModList.Mod mod = installed.get(id);
-            if (!activeIds.containsKey(id)) {
+            // Missing: not on now, or still listed as on but no longer on the phone.
+            if (!activeIds.containsKey(id) || mod == null) {
                 String name = mod != null ? mod.name : i < save.modNames.size() ? save.modNames.get(i) : id;
                 long ws = 0;
                 if (i < save.modSteamIds.size()) {
