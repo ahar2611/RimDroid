@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.rimdroid.InstanceShortcuts;
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 
@@ -182,6 +183,7 @@ final class ModFixSheet implements WorkshopDownload.Watcher {
             host.runOnUiThread(() -> {
                 if (host.isFinishing()) return;
                 if (added) {
+                    Haptics.play(host, Haptics.SUCCESS);
                     b.setText(R.string.pd_mf_added);
                     b.setTextColor(PdUi.OK);
                     b.setAlpha(1f);
@@ -210,7 +212,7 @@ final class ModFixSheet implements WorkshopDownload.Watcher {
             boolean ok = fresh == null || !fresh.differs() || SaveMods.fix(dir, fresh);
             host.runOnUiThread(() -> {
                 if (host.isFinishing()) return;
-                if (!ok) { host.say(c.getString(R.string.pd_mf_failed)); return; }
+                if (!ok) { host.say(c.getString(R.string.pd_mf_failed), Haptics.ERROR); return; }
                 if (afterFix != null) afterFix.run();
                 host.play(label, false);
             });

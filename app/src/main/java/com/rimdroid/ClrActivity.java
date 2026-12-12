@@ -126,96 +126,13 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (a != null) a.triggerHaptic(kind);
     }
 
-    // Haptic kinds from the Mobile UI mod (bridge). 0-2 since v1; 3-6 since bridge v2 (F1).
-    static final int HAPTIC_TAP = 0, HAPTIC_LONG_PRESS = 1, HAPTIC_CONFIRM = 2,
-            HAPTIC_RULER = 3, HAPTIC_PLACE = 4, HAPTIC_RAID = 5, HAPTIC_DOWN = 6;
-    private long lastRulerMs;
+    // Haptic kinds from the Mobile UI mod (bridge): 0-2 since v1, 3-6 since v2, 7-14 since v3.
+    // The effects live in Haptics, shared with the launcher so both feel the same.
 
-    /**
-     * The haptic vocabulary (F1): Tap, Ruler (one faint tick per cell while dragging, at most ~30 a
-     * second), Place (a soft thud), Raid (a double pulse), Down (one long buzz). Android's own
-     * touch-feedback setting turns it all off; the mod's own switches decide what it asks for. Composition primitives where the phone has them (Android
-     * 12+), predefined effects otherwise. Unknown kinds are ignored.
-     */
+    /** Plays the mod's haptic; the app's Haptics switch and Android's touch feedback gate it. */
     private void triggerHaptic(int kind) {
-        if (kind < HAPTIC_TAP || kind > HAPTIC_DOWN) return;
-        if (!systemHapticsOn()) return;
-        if (kind == HAPTIC_RULER) {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastRulerMs < 33) return;
-            lastRulerMs = now;
-        }
-        try {
-            android.os.Vibrator vib;
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                android.os.VibratorManager vm =
-                        (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
-                vib = vm != null ? vm.getDefaultVibrator() : null;
-            } else {
-                vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-            }
-            if (vib != null && vib.hasVibrator()) {
-                vib.vibrate(hapticEffect(vib, kind));
-                return;
-            }
-        } catch (Throwable ignored) {}
-        if (kind > HAPTIC_CONFIRM) return;   // the view fallback has no vocabulary
-        ui.post(() -> {
-            if (surface != null) {
-                surface.performHapticFeedback(
-                        android.view.HapticFeedbackConstants.LONG_PRESS,
-                        android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-            }
-        });
-    }
-
-    private boolean systemHapticsOn() {
-        try {
-            return android.provider.Settings.System.getInt(getContentResolver(),
-                    android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0;
-        } catch (Throwable t) {
-            return true;
-        }
-    }
-
-    private static android.os.VibrationEffect hapticEffect(android.os.Vibrator vib, int kind) {
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            android.os.VibrationEffect.Composition c = android.os.VibrationEffect.startComposition();
-            int P_CLICK = android.os.VibrationEffect.Composition.PRIMITIVE_CLICK;
-            int P_TICK = android.os.VibrationEffect.Composition.PRIMITIVE_TICK;
-            int P_LOW = android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK;
-            int P_THUD = android.os.VibrationEffect.Composition.PRIMITIVE_THUD;
-            boolean ok = true;
-            switch (kind) {
-                case HAPTIC_RULER:
-                    if ((ok = vib.areAllPrimitivesSupported(P_LOW))) c.addPrimitive(P_LOW, 0.45f);
-                    break;
-                case HAPTIC_PLACE:
-                    if ((ok = vib.areAllPrimitivesSupported(P_THUD))) c.addPrimitive(P_THUD, 0.8f);
-                    break;
-                case HAPTIC_RAID:
-                    if ((ok = vib.areAllPrimitivesSupported(P_CLICK))) {
-                        c.addPrimitive(P_CLICK, 1f);
-                        c.addPrimitive(P_CLICK, 1f, 110);
-                    }
-                    break;
-                case HAPTIC_TAP:
-                    if ((ok = vib.areAllPrimitivesSupported(P_TICK))) c.addPrimitive(P_TICK, 0.7f);
-                    break;
-                default:
-                    ok = false;   // LongPress, Confirm and Down keep their classic effects
-            }
-            if (ok) return c.compose();
-        }
-        switch (kind) {
-            case HAPTIC_TAP:
-            case HAPTIC_RULER: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK);
-            case HAPTIC_CONFIRM:
-            case HAPTIC_PLACE: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
-            case HAPTIC_RAID: return android.os.VibrationEffect.createWaveform(new long[]{0, 45, 110, 45}, -1);
-            case HAPTIC_DOWN: return android.os.VibrationEffect.createOneShot(420, 200);
-            default: return android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK);
-        }
+        if (!resumed) return;   // nothing while the game is in the background
+        Haptics.play(this, kind);
     }
 
     /**

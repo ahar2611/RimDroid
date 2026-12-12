@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.rimdroid.BuildConfig;
+import com.rimdroid.Haptics;
 import com.rimdroid.InstanceSettings;
 import com.rimdroid.LauncherPreferences;
 import com.rimdroid.R;
@@ -148,9 +149,10 @@ final class SettingsPage {
                     info.setChecked(id.equals(HomeBackground.current(c)));
                 }
             });
+            TouchHaptics.kind(f, TouchHaptics.NONE);
             f.setOnClickListener(v -> {
                 if (id.equals(HomeBackground.current(c))) return;
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                Haptics.play(v, Haptics.SELECT);
                 HomeBackground.set(c, id);
                 markBackground(frames);
                 host.backgroundChanged();
@@ -224,10 +226,11 @@ final class SettingsPage {
                     info.setChecked(id.equals(PerfPreset.current()));
                 }
             });
+            TouchHaptics.kind(o, TouchHaptics.NONE);
             o.setOnClickListener(v -> {
                 if (id.equals(PerfPreset.current())) return;
                 PerfPreset.set(id);
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                Haptics.play(v, Haptics.SELECT);
                 paint[0].run();
             });
             opts[i] = o;
@@ -286,9 +289,13 @@ final class SettingsPage {
         });
         PdUi.addRow(g, hud[0]);
 
-        MaterialSwitch haptics = PdUi.toggle(c, is.isHapticFeedback());
-        haptics.setOnCheckedChangeListener((b, on) -> is.setHapticFeedback(on));
-        LinearLayout hr = PdUi.row(c, c.getString(R.string.pd_set_haptics), null, haptics);
+        // One switch for the whole app: launcher, game and the on-screen controls.
+        MaterialSwitch haptics = PdUi.toggle(c, Haptics.enabled(c));
+        haptics.setOnCheckedChangeListener((b, on) -> {
+            prefs.setHapticFeedback(on);
+            is.setHapticFeedback(on);
+        });
+        LinearLayout hr = PdUi.row(c, c.getString(R.string.pd_set_haptics), c.getString(R.string.pd_set_haptics_sub), haptics);
         hr.setOnClickListener(v -> haptics.toggle());
         PdUi.addRow(g, hr);
 
@@ -340,7 +347,7 @@ final class SettingsPage {
                     host.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                             android.net.Uri.parse(url)));
                 } catch (android.content.ActivityNotFoundException ignored) {
-                    host.say(c.getString(R.string.pd_s_no_browser));
+                    host.say(c.getString(R.string.pd_s_no_browser), Haptics.ERROR);
                 }
             }));
         }
@@ -550,7 +557,7 @@ final class SettingsPage {
         int left = TAPS - versionTaps;
         if (left <= 0) {
             setDevMode(true);
-            host.say(c.getString(R.string.pd_dev_on));
+            host.say(c.getString(R.string.pd_dev_on), Haptics.SUCCESS);
             host.showPage(PremiumActivity.PAGE_SETTINGS);
         } else if (left <= 4) {
             PdUi.setValue(row, c.getResources().getQuantityString(R.plurals.pd_dev_taps, left, left));

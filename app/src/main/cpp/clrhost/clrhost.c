@@ -112,9 +112,10 @@ static float g_touch_x = 0.0f, g_touch_y = 0.0f;
 static int g_safe_left = 0, g_safe_top = 0, g_safe_right = 0, g_safe_bottom = 0;
 static uint64_t g_save_gen = 0, g_save_ack_gen = 0;
 
-// Bridge version handshake (B1). The app's side: 2 = haptic kinds 3-6, battery/thermal, share.
+// Bridge version handshake (B1). The app's side: 2 = haptic kinds 3-6, battery/thermal, share;
+// 3 = haptic kinds 7-14 (Select, Success, Error, Warning, Light, Medium, Heavy, Soft).
 // The mod reports its own with rd_clr_set_mod_bridge_version; each side uses only what both know.
-#define APP_BRIDGE_VERSION 2
+#define APP_BRIDGE_VERSION 3
 static int g_mod_bridge_version = 1;
 // Battery and thermal state, kept current by ClrActivity (on change, at most every 30 s).
 static int g_battery_pct = -1, g_battery_charging = 0, g_thermal = -1;

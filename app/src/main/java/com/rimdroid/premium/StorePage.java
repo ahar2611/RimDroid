@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 
@@ -153,7 +154,7 @@ final class StorePage {
             host.startActivity(new Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://store.steampowered.com/app/" + appId + "/")));
         } catch (ActivityNotFoundException e) {
-            host.say(c.getString(R.string.pd_s_no_browser));
+            host.say(c.getString(R.string.pd_s_no_browser), Haptics.ERROR);
         }
     }
 }

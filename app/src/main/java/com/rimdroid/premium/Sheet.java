@@ -2,6 +2,8 @@ package com.rimdroid.premium;
 
 import android.app.Activity;
 import android.app.Dialog;
+
+import com.rimdroid.Haptics;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
@@ -91,8 +93,17 @@ final class Sheet {
     }
 
     void show() {
-        Dialog d = new Dialog(a);
+        Dialog d = new Dialog(a) {
+            private TouchHaptics touch;
+            @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                Window win = getWindow();
+                if (touch == null && win != null) touch = new TouchHaptics(win.getDecorView());
+                if (touch != null) touch.onTouch(e);
+                return super.dispatchTouchEvent(e);
+            }
+        };
         shown = d;
+        boolean choice = checked.contains(true);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean port = PdUi.portrait(a);
 
@@ -130,7 +141,10 @@ final class Sheet {
             if (checked.get(i)) row.addView(PdUi.text(a, "✓", 16, 700, PdUi.AMBER_TEXT));
             row.setBackground(PdUi.pressable(a, new ColorDrawable(0), 0));
             row.setClickable(true);
+            // A choice list plays Select when the pick changes, not a Tap on touch.
+            if (choice) TouchHaptics.kind(row, TouchHaptics.NONE);
             row.setOnClickListener(v -> {
+                if (choice && !checked.get(index)) Haptics.play(v, Haptics.SELECT);
                 d.dismiss();
                 Runnable r = actions.get(index);
                 if (r != null) r.run();
@@ -164,7 +178,10 @@ final class Sheet {
             } else {
                 go = PdUi.primaryButton(a, confirm, null);
             }
+            // A destructive yes lands with weight when it happens, not on touch.
+            if (confirmDanger) TouchHaptics.kind(go, TouchHaptics.NONE);
             go.setOnClickListener(v -> {
+                if (confirmDanger) Haptics.play(v, Haptics.HEAVY);
                 d.dismiss();
                 if (onConfirm != null) onConfirm.run();
             });
@@ -196,6 +213,8 @@ final class Sheet {
             // Keep the game's full screen: the bars must not pop up because a menu opened.
             w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             d.show();
+            // A question that can't be undone gets a heads-up.
+            if (confirmDanger) Haptics.play(a, Haptics.WARNING);
             WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
             c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             c.hide(WindowInsetsCompat.Type.systemBars());

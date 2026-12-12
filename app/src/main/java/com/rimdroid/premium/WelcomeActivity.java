@@ -30,6 +30,7 @@ import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.rimdroid.LauncherActivity;
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 
 import java.util.EnumMap;
@@ -47,6 +48,16 @@ import java.util.Map;
  * A stored session skips the welcome entirely and goes straight to setup.
  */
 public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.View {
+    /** The launcher's Tap on every pressable view (see TouchHaptics). */
+    private TouchHaptics touchHaptics;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (touchHaptics == null) touchHaptics = new TouchHaptics(getWindow().getDecorView());
+        touchHaptics.onTouch(e);
+        return super.dispatchTouchEvent(e);
+    }
+
 
     private enum Mode { WELCOME, FORM, SETUP }
 
@@ -109,6 +120,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         waitMeta = findViewById(R.id.w_wait_meta);
         code = findViewById(R.id.w_code);
         primary = findViewById(R.id.w_primary);
+        TouchHaptics.kind(primary, com.rimdroid.Haptics.MEDIUM);
         primaryIcon = findViewById(R.id.w_primary_icon);
         primaryText = findViewById(R.id.w_primary_text);
         secondary = findViewById(R.id.w_secondary);
@@ -263,11 +275,13 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
                 if (mode == Mode.SETUP) show(Mode.WELCOME);
                 return;
             case DONE:
+                Haptics.play(this, Haptics.SUCCESS);   // RimWorld is ready
                 goHome();
                 return;
             case FAILED: {
                 String e = s.error() == null ? "" : s.error();
                 if (e.toLowerCase().contains("cancel")) { s.reset(); show(Mode.FORM); return; }
+                Haptics.play(this, Haptics.ERROR);
                 if (s.sessionRejected()) { s.reset(); formError = getString(R.string.pd_w_expired); show(Mode.FORM); return; }
                 int reason = signInError(e);
                 if (reason != 0) {
@@ -410,6 +424,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
             public void onSignedIn(String accountName, String refreshToken) {
                 SteamAccount.save(getApplicationContext(), accountName, refreshToken);
                 ui.post(() -> {
+                    Haptics.play(WelcomeActivity.this, Haptics.SUCCESS);
                     qr = null;
                     SteamAccount account = SteamAccount.load(WelcomeActivity.this);
                     if (account != null) PremiumSetup.get().startWithSession(WelcomeActivity.this, account);

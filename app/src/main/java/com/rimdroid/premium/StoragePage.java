@@ -10,6 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.rimdroid.InstanceShortcuts;
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 import com.rimdroid.game.TextureCache;
@@ -221,8 +222,8 @@ final class StoragePage {
     private void askCaches() {
         GameInstance gi = host.instance();
         if (gi == null || result == null) return;
-        if (InstanceShortcuts.isGameRunning(c)) { host.say(c.getString(R.string.pd_st_close_game)); return; }
-        if (com.rimdroid.DownloadKeepAliveService.running()) { host.say(c.getString(R.string.pd_st_wait_download)); return; }
+        if (InstanceShortcuts.isGameRunning(c)) { host.say(c.getString(R.string.pd_st_close_game), Haptics.WARNING); return; }
+        if (com.rimdroid.DownloadKeepAliveService.running()) { host.say(c.getString(R.string.pd_st_wait_download), Haptics.WARNING); return; }
         List<String[]> rows = new ArrayList<>();
         long tex = StorageScan.size(TextureCache.dir(gi));
         long other = Math.max(0, result.cacheBytes - tex);
@@ -268,7 +269,8 @@ final class StoragePage {
 
     private void done(long freed) {
         if (host.isFinishing()) return;
-        host.say(freed > 0 ? c.getString(R.string.pd_st_freed, size(freed)) : c.getString(R.string.pd_st_freed_none));
+        host.say(freed > 0 ? c.getString(R.string.pd_st_freed, size(freed)) : c.getString(R.string.pd_st_freed_none),
+                freed > 0 ? Haptics.SUCCESS : -1);
         if (usage.isAttachedToWindow()) rescan();
     }
 

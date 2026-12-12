@@ -11,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.rimdroid.Haptics;
 import com.rimdroid.InstanceShortcuts;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
@@ -243,7 +244,7 @@ final class ModsPage {
             ((LinearLayout) row.getChildAt(0)).addView(vb, vlp);
         }
         sw.setOnCheckedChangeListener((b, checked) -> toggle(s, m, checked));
-        row.setOnLongClickListener(v -> { showActions(v, s, m); return true; });
+        row.setOnLongClickListener(v -> { Haptics.play(v, Haptics.LONG_PRESS); showActions(v, s, m); return true; });
         row.setOnClickListener(v -> { if (s.editable) sw.toggle(); });
         row.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 0));
         return row;
@@ -269,7 +270,7 @@ final class ModsPage {
             GameInstance gi = host.instance();
             State next = gi == null ? s : load(app, gi);
             host.runOnUiThread(() -> {
-                if (!done) host.say(c.getString(R.string.pd_m_failed));
+                if (!done) host.say(c.getString(R.string.pd_m_failed), Haptics.ERROR);
                 fill(next);
             });
         }, "rd-mod-toggle").start();
@@ -340,7 +341,7 @@ final class ModsPage {
                 .confirm(c.getString(R.string.pd_m_remove), true, () -> new Thread(() -> {
                     boolean ok = ModList.delete(s.dir, m);
                     host.runOnUiThread(() -> {
-                        if (!ok) host.say(c.getString(R.string.pd_m_failed));
+                        if (!ok) host.say(c.getString(R.string.pd_m_failed), Haptics.ERROR);
                         refresh();
                     });
                 }, "rd-mod-remove").start())
@@ -361,7 +362,7 @@ final class ModsPage {
         }
         Matcher mt = text == null ? null : WORKSHOP_ID.matcher(text);
         if (mt == null || !mt.find()) {
-            host.say(c.getString(R.string.pd_m_paste_none));
+            host.say(c.getString(R.string.pd_m_paste_none), Haptics.WARNING);
             return;
         }
         host.openWorkshop("https://steamcommunity.com/sharedfiles/filedetails/?id=" + mt.group(1));

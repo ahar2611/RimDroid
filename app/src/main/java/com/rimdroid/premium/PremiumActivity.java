@@ -22,6 +22,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.rimdroid.Haptics;
 import com.rimdroid.InstanceShortcuts;
 import com.rimdroid.LauncherActivity;
 import com.rimdroid.LauncherPreferences;
@@ -41,6 +42,16 @@ import java.io.File;
  * (LauncherActivity, EXTRA_OPEN); long-pressing the brand opens the classic launcher itself.
  */
 public class PremiumActivity extends AppCompatActivity {
+    /** The launcher's Tap on every pressable view (see TouchHaptics). */
+    private TouchHaptics touchHaptics;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (touchHaptics == null) touchHaptics = new TouchHaptics(getWindow().getDecorView());
+        touchHaptics.onTouch(e);
+        return super.dispatchTouchEvent(e);
+    }
+
 
     static final String PAGE_HOME = "home", PAGE_COLONIES = "colonies", PAGE_MODS = "mods",
             PAGE_SETTINGS = "settings", PAGE_STORE = "store", PAGE_STORAGE = "storage";
@@ -123,15 +134,18 @@ public class PremiumActivity extends AppCompatActivity {
         selectNav();
 
         findViewById(R.id.pd_play).setOnClickListener(v -> play());
+        TouchHaptics.kind(findViewById(R.id.pd_play), Haptics.MEDIUM);   // the big button lands with weight
         findViewById(R.id.pd_more).setOnClickListener(this::showMore);
         // Shortcuts for testing, in Developer mode only: the first-run screens, and the classic launcher.
         findViewById(R.id.pd_more).setOnLongClickListener(v -> {
             if (!SettingsPage.devMode()) return false;
+            Haptics.play(v, Haptics.LONG_PRESS);
             openWelcomePreview();
             return true;
         });
         findViewById(R.id.pd_brand).setOnLongClickListener(v -> {
             if (!SettingsPage.devMode()) return false;
+            Haptics.play(v, Haptics.LONG_PRESS);
             openClassic(null);
             return true;
         });
@@ -334,7 +348,7 @@ public class PremiumActivity extends AppCompatActivity {
             android.net.Uri report = uri;
             ui.post(() -> {
                 if (isFinishing()) return;
-                if (report == null) { say(getString(R.string.pd_report_failed)); return; }
+                if (report == null) { say(getString(R.string.pd_report_failed), Haptics.ERROR); return; }
                 String body = "Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                         + "\nAndroid: " + android.os.Build.VERSION.RELEASE
                         + "\nApp: " + com.rimdroid.BuildConfig.VERSION_NAME
@@ -371,7 +385,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (uri == null || gi == null) return;
         String name = displayName(uri);
         if (name != null && !name.toLowerCase(java.util.Locale.ROOT).endsWith(".rws")) {
-            say(getString(R.string.pd_c_not_a_save));
+            say(getString(R.string.pd_c_not_a_save), Haptics.ERROR);
             return;
         }
         new Thread(() -> {
@@ -381,7 +395,8 @@ public class PremiumActivity extends AppCompatActivity {
             } catch (Exception ignored) { }
             File done = dest;
             ui.post(() -> {
-                say(getString(done != null ? R.string.pd_c_imported : R.string.pd_c_failed));
+                say(getString(done != null ? R.string.pd_c_imported : R.string.pd_c_failed),
+                        done != null ? Haptics.SUCCESS : Haptics.ERROR);
                 if (colonies != null) colonies.refresh();
                 refreshHome();
             });
@@ -409,7 +424,8 @@ public class PremiumActivity extends AppCompatActivity {
                 if (out != null) { SaveFiles.pipe(in, out); ok = true; }
             } catch (Exception ignored) { }
             boolean done = ok;
-            ui.post(() -> say(getString(done ? R.string.pd_c_exported : R.string.pd_c_failed)));
+            ui.post(() -> say(getString(done ? R.string.pd_c_exported : R.string.pd_c_failed),
+                    done ? Haptics.SUCCESS : Haptics.ERROR));
         }, "rd-export").start();
     }
 
@@ -560,7 +576,11 @@ public class PremiumActivity extends AppCompatActivity {
     };
 
     /** A short line at the top of the screen, in the app's own style (not a system toast). */
-    void say(CharSequence text) {
+    void say(CharSequence text) { say(text, -1); }
+
+    /** A short notice, with the haptic that says how it went (Haptics.SUCCESS, ERROR, WARNING). */
+    void say(CharSequence text, int haptic) {
+        if (haptic >= 0) Haptics.play(this, haptic);
         if (note == null) {
             note = PdUi.text(this, "", 14, 500, PdUi.TEXT);
             note.setGravity(Gravity.CENTER);
@@ -615,7 +635,7 @@ public class PremiumActivity extends AppCompatActivity {
                 // The newest saves from the PC first. While saves are still coming down it waits; if
                 // Steam stops answering for 15 s (or after 3 minutes in all), play what is here.
                 CloudSync.Result r = CloudSync.pull(getApplicationContext(), gi, 15_000, 180_000);
-                if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected)));
+                if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected), Haptics.WARNING));
                 LauncherPreferences.requireSingleton().getSharedPrefs().edit()
                         .putString(KEY_PUSH_PENDING, gi.getName()).apply();
             }
@@ -707,8 +727,8 @@ public class PremiumActivity extends AppCompatActivity {
             CloudSync.Result r = CloudSync.sync(getApplicationContext(), gi, 30_000, 15 * 60_000);
             ui.post(() -> {
                 if (isFinishing()) return;
-                if (r.rejected) say(getString(R.string.pd_cloud_rejected));
-                else if (r.moved > 0) say(getResources().getQuantityString(R.plurals.pd_cloud_pushed, r.moved, r.moved));
+                if (r.rejected) say(getString(R.string.pd_cloud_rejected), Haptics.WARNING);
+                else if (r.moved > 0) say(getResources().getQuantityString(R.plurals.pd_cloud_pushed, r.moved, r.moved), Haptics.SUCCESS);
                 if (r.removed > 0) refreshHome();   // saves deleted elsewhere left: Home's colony may change
                 if (PAGE_COLONIES.equals(page)) showPage(page);   // the "synced" time moved on
             });

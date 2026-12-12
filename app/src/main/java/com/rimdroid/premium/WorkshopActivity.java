@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.rimdroid.InstanceShortcuts;
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 
@@ -46,6 +47,16 @@ import java.util.regex.Pattern;
  * the game and are switched on (see {@link WorkshopDownload}); no other screen is involved.
  */
 public class WorkshopActivity extends AppCompatActivity implements WorkshopDownload.Watcher {
+    /** The launcher's Tap on every pressable view (see TouchHaptics). */
+    private TouchHaptics touchHaptics;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (touchHaptics == null) touchHaptics = new TouchHaptics(getWindow().getDecorView());
+        touchHaptics.onTouch(e);
+        return super.dispatchTouchEvent(e);
+    }
+
 
     static final String EXTRA_URL = "url";
     /** The game copy the mods go into: the one Home plays. */
@@ -539,6 +550,8 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         List<String> got = new ArrayList<>(r.added);
         got.addAll(r.updated);
         String head;
+        Haptics.play(this, !got.isEmpty() ? Haptics.SUCCESS : r.cancelled ? Haptics.SOFT
+                : !r.failed.isEmpty() ? Haptics.ERROR : Haptics.WARNING);
         if (!got.isEmpty()) head = getResources().getQuantityString(R.plurals.pd_ws_added, got.size(), got.size());
         else if (r.cancelled) head = getString(R.string.pd_ws_stopped);
         else head = getString(R.string.pd_ws_none);

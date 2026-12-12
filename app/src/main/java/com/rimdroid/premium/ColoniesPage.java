@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 
@@ -320,7 +321,7 @@ final class ColoniesPage {
                         File back = SaveFiles.restore(gi, b);
                         host.runOnUiThread(() -> {
                             if (back == null) toast(R.string.pd_c_failed);
-                            else host.say(c.getString(R.string.pd_c_restored, back.getName().replace(".rws", "")));
+                            else host.say(c.getString(R.string.pd_c_restored, back.getName().replace(".rws", "")), Haptics.SUCCESS);
                             refresh();
                             host.refreshHome();
                         });

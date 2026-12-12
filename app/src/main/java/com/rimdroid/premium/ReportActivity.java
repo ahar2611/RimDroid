@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.rimdroid.Haptics;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 
@@ -42,6 +43,16 @@ import java.util.Map;
  * the info block. Send goes to the Rimverse Discord; "Share instead" is the old share sheet.
  */
 public class ReportActivity extends AppCompatActivity {
+    /** The launcher's Tap on every pressable view (see TouchHaptics). */
+    private TouchHaptics touchHaptics;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (touchHaptics == null) touchHaptics = new TouchHaptics(getWindow().getDecorView());
+        touchHaptics.onTouch(e);
+        return super.dispatchTouchEvent(e);
+    }
+
     public static final String EXTRA_INSTANCE = "instance";
     public static final String EXTRA_AREA = "area";
     private static final int WHAT_MIN = 10, WHAT_MAX = 1000;
@@ -251,6 +262,7 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     private void showError(CharSequence s) {
+        Haptics.play(this, Haptics.ERROR);
         error.setText(s);
         error.setVisibility(View.VISIBLE);
     }
@@ -290,6 +302,7 @@ public class ReportActivity extends AppCompatActivity {
         if (o == null) { showError(getString(R.string.pd_report_failed)); return; }
         switch (o.kind) {
             case SENT: {
+                Haptics.play(this, Haptics.SUCCESS);
                 Sheet sh = new Sheet(this, getString(R.string.pd_rp_sent));
                 if (o.url != null) sh.item(getString(R.string.pd_rp_open_discord), () -> {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.url))); } catch (Exception ignored) {}

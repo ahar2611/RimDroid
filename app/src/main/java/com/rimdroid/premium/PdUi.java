@@ -194,6 +194,7 @@ final class PdUi {
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         b.setBackground(c.getDrawable(R.drawable.pd_play));
+        TouchHaptics.kind(b, com.rimdroid.Haptics.MEDIUM);   // the big button lands with weight
         ImageView icon = new ImageView(c);
         icon.setImageResource(R.drawable.ic_pd_play);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -307,6 +308,8 @@ final class PdUi {
                     : new LinearLayout.LayoutParams(given.width, given.height);
             lp.setMarginStart(dp(c, 10));
             row.addView(end, lp);
+            // A switch row plays Select when the switch flips, not a Tap as well.
+            if (end instanceof android.widget.CompoundButton) TouchHaptics.kind(row, TouchHaptics.NONE);
         }
         return row;
     }
@@ -361,7 +364,14 @@ final class PdUi {
     }
 
     static MaterialSwitch toggle(Context c, boolean on) {
-        MaterialSwitch s = new MaterialSwitch(c);
+        // Select when the value changes by the player's hand (not while the page is being built).
+        MaterialSwitch s = new MaterialSwitch(c) {
+            @Override public void setChecked(boolean checked) {
+                boolean changed = checked != isChecked();
+                super.setChecked(checked);
+                if (changed && isAttachedToWindow() && isShown()) com.rimdroid.Haptics.play(this, com.rimdroid.Haptics.SELECT);
+            }
+        };
         int[][] states = {{android.R.attr.state_checked}, {}};
         s.setThumbTintList(new ColorStateList(states, new int[]{0xFFFFFFFF, 0xFFE9E6DF}));
         s.setTrackTintList(new ColorStateList(states, new int[]{AMBER, 0x33FFFFFF}));
