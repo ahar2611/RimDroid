@@ -113,9 +113,11 @@ static int g_safe_left = 0, g_safe_top = 0, g_safe_right = 0, g_safe_bottom = 0;
 static uint64_t g_save_gen = 0, g_save_ack_gen = 0;
 
 // Bridge version handshake (B1). The app's side: 2 = haptic kinds 3-6, battery/thermal, share;
-// 3 = haptic kinds 7-14 (Select, Success, Error, Warning, Light, Medium, Heavy, Soft).
+// 3 = haptic kinds 7-14 (Select, Success, Error, Warning, Light, Medium, Heavy, Soft);
+// 4 = the start cover holds until the mod's START_DONE (1<<10); 5 = start progress in the flags
+// (percent bits 16-22, step bits 24-25); 6 = the saves gate (RIMVERSE_SAVES_GATE).
 // The mod reports its own with rd_clr_set_mod_bridge_version; each side uses only what both know.
-#define APP_BRIDGE_VERSION 3
+#define APP_BRIDGE_VERSION 6
 static int g_mod_bridge_version = 1;
 // Battery and thermal state, kept current by ClrActivity (on change, at most every 30 s).
 static int g_battery_pct = -1, g_battery_charging = 0, g_thermal = -1;
