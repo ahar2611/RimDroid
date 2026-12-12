@@ -409,6 +409,10 @@ final class GlassLook {
 
         @Override public void onViewDetachedFromWindow(View v) {
             v.getViewTreeObserver().removeOnPreDrawListener(this);
+            if (check != null && check && !checked.isEmpty()) {
+                checked.setEmpty();
+                android.util.Log.i(CHECK_TAG, "gone #" + Integer.toHexString(System.identityHashCode(this)));
+            }
         }
 
         /**
@@ -522,15 +526,20 @@ final class GlassLook {
 
         /** Check mode: where this glass is on the screen (only when it moved), for tools/glass_check.py. */
         private void report(View v, Scene s, Rect r, boolean blurred) {
-            if (v == null || !v.isShown()) return;
-            int[] at = new int[2];
-            v.getLocationOnScreen(at);
-            Rect now = new Rect(at[0] + r.left, at[1] + r.top, at[0] + r.right, at[1] + r.bottom);
+            if (v == null) return;
+            // The part the screen shows: clipped by scrolling lists and the window.
+            Rect now = new Rect();
+            if (!v.isShown() || !v.getGlobalVisibleRect(now)) now.setEmpty();
+            int[] win = new int[2];
+            v.getRootView().getLocationOnScreen(win);
+            now.offset(win[0], win[1]);
             if (now.equals(checked)) return;
             checked.set(now);
+            String id = "#" + Integer.toHexString(System.identityHashCode(this));
+            if (now.isEmpty()) { android.util.Log.i(CHECK_TAG, "gone " + id); return; }
             String kind = !blurred ? "plain" : sameWindow(v, s) ? "same" : "window";
             android.util.Log.i(CHECK_TAG, "rect " + kind + " " + now.left + " " + now.top + " " + now.right + " "
-                    + now.bottom + " r" + Math.round(radius) + " " + v.getClass().getSimpleName());
+                    + now.bottom + " r" + Math.round(radius) + " " + id + " " + v.getClass().getSimpleName());
         }
 
         @Override public void getOutline(Outline outline) {
