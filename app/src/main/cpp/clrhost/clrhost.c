@@ -358,7 +358,7 @@ JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeSetTouchHold(JNIEnv* 
                                                                       jint holding, jfloat x, jfloat y) {
     (void)env; (void)clazz;
     pthread_mutex_lock(&g_bridge_lock);
-    g_touch_holding = holding ? 1 : 0;
+    g_touch_holding = holding;   /* 1 finger down, 2 long press fired (the mod reads both) */
     g_touch_x = x;
     g_touch_y = y;
     pthread_mutex_unlock(&g_bridge_lock);

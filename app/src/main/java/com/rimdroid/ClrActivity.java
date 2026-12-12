@@ -861,13 +861,35 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         perfLow = low;
         com.rimdroid.premium.PerfPreset.Plan plan = low
                 ? com.rimdroid.premium.PerfPreset.plan(com.rimdroid.premium.PerfPreset.BATTERY) : perfBase;
-        boolean slow = plan.slowWhenPaused && (flags & MOD_FLAG_PAUSED) != 0 && (flags & MOD_FLAG_IN_GAME) != 0;
+        boolean touching = android.os.SystemClock.uptimeMillis() - lastTouchMs < PERF_TOUCH_FAST_MS;
+        boolean slow = plan.slowWhenPaused && !touching
+                && (flags & MOD_FLAG_PAUSED) != 0 && (flags & MOD_FLAG_IN_GAME) != 0;
         android.view.Display.Mode mode = slow ? slowestMode() : modeFor(plan);
         applyMode(mode);
         int target = slow ? Math.round(mode.getRefreshRate()) : plan.fps;
         if (target != perfTarget) {
             perfTarget = target;
             try { nativeSetFrameTarget(target); } catch (UnsatisfiedLinkError ignored) {}
+        }
+    }
+
+    /** How long after the last touch the screen stays at full speed, even paused on Balanced. */
+    private static final long PERF_TOUCH_FAST_MS = 2000;
+    private long lastTouchMs;
+
+    /**
+     * A finger on the game: back to full speed at once (the once-a-second tick may have dropped the
+     * screen to its slowest rate while paused, which made one-finger panning choppy, 2026-12-11).
+     */
+    private void perfTouch() {
+        lastTouchMs = android.os.SystemClock.uptimeMillis();
+        if (perfBase == null || perfModes == null) return;
+        com.rimdroid.premium.PerfPreset.Plan plan = perfLow
+                ? com.rimdroid.premium.PerfPreset.plan(com.rimdroid.premium.PerfPreset.BATTERY) : perfBase;
+        applyMode(modeFor(plan));
+        if (perfTarget != plan.fps) {
+            perfTarget = plan.fps;
+            try { nativeSetFrameTarget(plan.fps); } catch (UnsatisfiedLinkError ignored) {}
         }
     }
 
@@ -1127,6 +1149,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         private static final long LONG_PRESS_MS = 350;   // as on the other engines
         private static final float STEP = 1.12f;   // pinch scale change per wheel step
         private boolean pending, pressed, gesture, rightClicked, radialHolding;
+        // After the long-press buzz (no radial menu): lifting there right-clicks, dragging draws the
+        // game's selection box with the left button.
+        private boolean longHeld;
         private int dragButton;   // the button a moving finger holds: 2 middle (pan) or 0 left
         private float downX, downY, scaleAcc = 1f;
         // Two-finger pan & two-finger quick-tap pause
@@ -1168,10 +1193,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                 inMouse(1, 1, rx, ry);
                 ui.postDelayed(() -> inMouse(1, 0, rx, ry), 40);
             } else {
-                rightClicked = true;
-                float rx = gx(downX), ry = gy(downY);
-                inMouse(1, 1, rx, ry);
-                ui.postDelayed(() -> inMouse(1, 0, rx, ry), 40);
+                // 2 tells the mod the long press has fired (it shows what is under the finger).
+                longHeld = true;
+                try { nativeSetTouchHold(2, gx(downX), gy(downY)); } catch (UnsatisfiedLinkError ignored) {}
             }
         };
 
@@ -1282,7 +1306,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                 case android.view.MotionEvent.ACTION_DOWN:
                     flushPendingTapUp();
                     if (input != null) input.controls.setCursorVisible(false);
-                    gesture = false; pressed = false; rightClicked = false; radialHolding = false; pending = true; hovering = false;
+                    perfTouch();
+                    gesture = false; pressed = false; rightClicked = false; radialHolding = false; longHeld = false;
+                    pending = true; hovering = false;
                     twoPanning = false;
                     placeMode = placingMode() & 3;
                     if (placeMode != 1) { hasPreview = false; previewCell = -1; }
@@ -1297,6 +1323,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                 case android.view.MotionEvent.ACTION_POINTER_DOWN:
                     ui.removeCallbacks(longPress);
                     radialHolding = false;
+                    longHeld = false;
                     // A second finger is a gesture, not a hold.
                     try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
                     pending = false;
@@ -1318,6 +1345,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     scaleAcc = 1f;
                     break;
                 case android.view.MotionEvent.ACTION_MOVE:
+                    lastTouchMs = android.os.SystemClock.uptimeMillis();
                     if (gesture) {
                         // Two fingers: once their midpoint moves, it drags the map with the middle button.
                         if (e.getPointerCount() < 2) break;
@@ -1344,6 +1372,13 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                         break;
                     }
                     if (rightClicked) break;
+                    if (longHeld) {
+                        // Dragging after the buzz: the left button from where the finger landed, so the
+                        // game draws its selection box.
+                        if (!pressed && placeMode != 1 && Math.hypot(x - downX, y - downY) > dp(8)) press(0);
+                        if (pressed) { lastX = x; lastY = y; pointerTo(x, y); }
+                        break;
+                    }
                     if (placeMode == 1) {
                         // A single building: sliding moves its ghost, no button down.
                         if (pending && Math.hypot(x - downX, y - downY) > dp(6)) {
@@ -1380,6 +1415,24 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                         radialHolding = false;
                         pointerTo(x, y);
                         try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
+                        pending = false; pressed = false; gesture = false; rightClicked = false;
+                        placeMode = 0; hovering = false;
+                        break;
+                    }
+                    lastTouchMs = android.os.SystemClock.uptimeMillis();
+                    if (longHeld) {
+                        longHeld = false;
+                        if (pressed) {
+                            release(x, y);                    // the selection box ends here
+                        } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                            // Lifted without dragging: the order menu opens now, where the finger was.
+                            final float rx = gx(downX), ry = gy(downY);
+                            pointerTo(downX, downY);
+                            inMouse(1, 1, rx, ry);
+                            ui.postDelayed(() -> inMouse(1, 0, rx, ry), 40);
+                        }
+                        try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
+                        endTwoPan();
                         pending = false; pressed = false; gesture = false; rightClicked = false;
                         placeMode = 0; hovering = false;
                         break;
