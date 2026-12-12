@@ -212,9 +212,9 @@ public final class StartCover implements Choreographer.FrameCallback {
         boolean wide = cover.getWidth() > cover.getHeight() && cover.getHeight() > 0;
         if (!wide) wideSinceMs = 0;
         else if (wideSinceMs == 0) wideSinceMs = now;
-        if ((wideSinceMs == 0 || now - wideSinceMs < 380) && now - shownMs < 2000) return;
+        if ((wideSinceMs == 0 || now - wideSinceMs < 300) && now - shownMs < 2000) return;
         veilLifting = true;
-        veil.animate().alpha(0f).setStartDelay(40).setDuration(360)
+        veil.animate().alpha(0f).setDuration(260)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
                 .withEndAction(() -> veil.setVisibility(View.GONE)).start();
     }

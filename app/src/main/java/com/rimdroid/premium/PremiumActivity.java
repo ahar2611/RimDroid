@@ -755,7 +755,7 @@ public class PremiumActivity extends AppCompatActivity {
 
     private View blackout;
 
-    /** Fades the whole screen to black over 260 ms, then runs {@code then}. */
+    /** Fades the whole screen to black over 180 ms, then runs {@code then}. */
     private void dipToBlack(Runnable then) {
         android.widget.FrameLayout top = (android.widget.FrameLayout) getWindow().getDecorView();
         if (blackout == null) {
@@ -767,7 +767,7 @@ public class PremiumActivity extends AppCompatActivity {
         blackout.animate().cancel();
         blackout.setVisibility(View.VISIBLE);
         blackout.setAlpha(0f);
-        blackout.animate().alpha(1f).setDuration(260)
+        blackout.animate().alpha(1f).setDuration(180)
                 .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
                 .withEndAction(then).start();
     }
@@ -777,7 +777,7 @@ public class PremiumActivity extends AppCompatActivity {
         View b = blackout;
         if (b == null || b.getVisibility() != View.VISIBLE) return;
         b.animate().cancel();
-        b.animate().alpha(0f).setStartDelay(60).setDuration(240)
+        b.animate().alpha(0f).setStartDelay(40).setDuration(180)
                 .withEndAction(() -> b.setVisibility(View.GONE)).start();
     }
 
