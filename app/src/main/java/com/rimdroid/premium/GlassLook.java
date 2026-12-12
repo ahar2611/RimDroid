@@ -36,9 +36,68 @@ import java.util.WeakHashMap;
  * <p>The blur is of the page's background only (the art, its scrim and dim), never of other cards, the way
  * the game blurs the map and not its own UI. It is worked out once per background, not per frame. Where no
  * background is known, the glass is the same 50 % black without the blur.
+ *
+ * <p>Each glass shows exactly the part of the background under it (Arsen, Dec 12: "i never want to see
+ * this issue anywhere again"): the place is worked out through every transform of the glass and its
+ * parents (scroll, translation, scale, rotation), never from the top-left corner alone, and each layer
+ * is blurred with its own transform. A debuggable build has a check for it: with
+ * {@code files/glass-check} present, every glass draws its blur as a difference against the same blur
+ * laid flat behind the page, so a glass in the right place comes out black, and logs where it is
+ * ({@code adb logcat -s GlassCheck}); tools/glass_check.py measures the screenshots.
  */
 final class GlassLook {
     private GlassLook() {}
+
+    private static final String CHECK_TAG = "GlassCheck";
+    /** Debuggable builds only: the check mode above. Read once per process. */
+    private static Boolean check;
+    /** Check mode only: a deliberate shift in pixels (files/glass-check holds it), to prove the check catches one. */
+    private static int checkShift;
+
+    static boolean checking(Context c) {
+        if (check == null) {
+            if (c == null) return false;
+            boolean on = false;
+            try {
+                if ((c.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                    java.io.File f = new java.io.File(c.getFilesDir(), "glass-check");
+                    on = f.isFile();
+                    if (on) {
+                        String t = new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                                java.nio.charset.StandardCharsets.UTF_8).trim();
+                        if (!t.isEmpty()) try { checkShift = Integer.parseInt(t); } catch (NumberFormatException ignored) { }
+                    }
+                }
+            } catch (Exception ignored) { }
+            check = on;
+            if (on) android.util.Log.i(CHECK_TAG, "on, shift " + checkShift);
+        }
+        return check;
+    }
+
+    /**
+     * A view's own frame (its top-left at 0,0) to screen pixels, through every transform of the view
+     * and its parents: their places, scrolls, translations, scales and rotations. The window's root
+     * adds where the window is.
+     */
+    static void toScreen(View v, Matrix out) {
+        out.reset();
+        View cur = v;
+        while (true) {
+            ViewParent p = cur.getParent();
+            if (!(p instanceof View)) {
+                int[] at = new int[2];
+                cur.getLocationOnScreen(at);
+                out.postTranslate(at[0], at[1]);
+                return;
+            }
+            Matrix own = cur.getMatrix();
+            if (!own.isIdentity()) out.postConcat(own);
+            View pv = (View) p;
+            out.postTranslate(cur.getLeft() - pv.getScrollX(), cur.getTop() - pv.getScrollY());
+            cur = pv;
+        }
+    }
 
     /** Black at 0.50, the game's tint and opacity (Look tuner: rgb 0,0,0, over blur 0.50). */
     static final int TINT = 0x80000000;
@@ -124,6 +183,7 @@ final class GlassLook {
         Scene(ViewGroup container, View[] layers) {
             this.container = container;
             this.layers = layers;
+            checking(container.getContext());
             Activity a = activity(container.getContext());
             if (a != null && !MAIN.containsKey(a)) MAIN.put(a, this);
             container.addOnAttachStateChangeListener(this);
@@ -157,6 +217,8 @@ final class GlassLook {
                 if (l.getBackground() instanceof ColorDrawable) s = s * 31 + ((ColorDrawable) l.getBackground()).getColor();
                 if (l instanceof ImageView) s = s * 31 + System.identityHashCode(((ImageView) l).getDrawable());
                 s = s * 31 + Float.floatToIntBits(l.getAlpha());
+                s = s * 31 + l.getMatrix().hashCode();
+                s = s * 31 + l.getLeft() * 7919L + l.getTop();
             }
             return s;
         }
@@ -181,6 +243,9 @@ final class GlassLook {
                         if (l.getVisibility() != View.VISIBLE || l.getWidth() == 0) continue;
                         int save = cv.save();
                         cv.translate(l.getLeft(), l.getTop());
+                        // The layer's own transform (a moved or scaled picture) as the screen shows it.
+                        Matrix own = l.getMatrix();
+                        if (!own.isIdentity()) cv.concat(own);
                         if (l.getAlpha() < 1f) cv.saveLayerAlpha(0, 0, l.getWidth(), l.getHeight(), Math.round(l.getAlpha() * 255));
                         l.draw(cv);
                         cv.restoreToCount(save);
@@ -193,6 +258,31 @@ final class GlassLook {
             }
             blurred = result;
             version++;
+            if (check != null && check) showProbe();
+        }
+
+        private View probe;
+
+        /** Check mode: the blur laid flat right over the layers, under the page, for the glass to match. */
+        private void showProbe() {
+            if (probe == null) {
+                probe = new View(container.getContext()) {
+                    final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                    final Matrix pm = new Matrix();
+                    @Override protected void onDraw(Canvas c) {
+                        Bitmap b = blurred;
+                        if (b == null) return;
+                        pm.setScale(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
+                        c.drawBitmap(b, pm, p);
+                    }
+                };
+                probe.setWillNotDraw(false);
+                probe.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                int at = 0;
+                for (View l : layers) at = Math.max(at, container.indexOfChild(l) + 1);
+                container.addView(probe, at, new ViewGroup.LayoutParams(-1, -1));
+            }
+            probe.invalidate();
         }
     }
 
@@ -258,13 +348,17 @@ final class GlassLook {
         private final Path clip = new Path();
         private final RectF box = new RectF();
         private final Matrix m = new Matrix(), nm = new Matrix();
-        private final int[] here = new int[2], there = new int[2];
+        private final Matrix hostToScreen = new Matrix(), sceneToScreen = new Matrix(), screenToScene = new Matrix();
+        private final Matrix sceneToHost = new Matrix();
+        private final float[] vals = new float[9], drawnVals = new float[9];
+        private final Rect checked = new Rect();
         private BitmapShader noiseShader;
         private int lineH = -1;
 
         private View host;
         private Scene scene;
-        private int drawnX = Integer.MIN_VALUE, drawnY, drawnVersion;
+        private int drawnVersion;
+        private boolean drawnOnce;
 
         Pane(float radius, boolean edge) {
             this.radius = radius;
@@ -317,12 +411,29 @@ final class GlassLook {
             v.getViewTreeObserver().removeOnPreDrawListener(this);
         }
 
-        /** Fixed to the screen: redraw when the view moved (scrolling, sliding in) or the background changed. */
+        /**
+         * Fixed to the screen: redraw when the view or a parent moved, scrolled or scaled (sliding in,
+         * growing in), or the background changed.
+         */
         @Override public boolean onPreDraw() {
             if (host == null) return true;
-            host.getLocationOnScreen(here);
             Scene s = scene;
-            if (here[0] != drawnX || here[1] != drawnY || (s != null && s.version != drawnVersion)) invalidateSelf();
+            boolean moved = !drawnOnce;
+            if (!moved && s != null) {
+                placeOf(host, s);
+                hostToScreen.getValues(vals);
+                for (int i = 0; i < 9 && !moved; i++) moved = Math.abs(vals[i] - drawnVals[i]) > 1e-4f;
+            }
+            if (moved || (s != null && s.version != drawnVersion)) invalidateSelf();
+            return true;
+        }
+
+        /** The host's frame to the scene's frame, through the screen: hostToScreen ends up host to scene. */
+        private boolean placeOf(View v, Scene s) {
+            toScreen(s.container, sceneToScreen);
+            if (!sceneToScreen.invert(screenToScene)) return false;
+            toScreen(v, hostToScreen);
+            hostToScreen.postConcat(screenToScene);
             return true;
         }
 
@@ -338,26 +449,39 @@ final class GlassLook {
             int save = canvas.save();
             canvas.clipPath(clip);
 
-            int sx = 0, sy = 0;
-            if (v != null) {
-                v.getLocationOnScreen(here);
-                drawnX = here[0];
-                drawnY = here[1];
-                // The drawable's own place inside the view (a ripple's content fills it, so usually 0).
-                sx = here[0] + r.left;
-                sy = here[1] + r.top;
-                if (scene == null) scene = findScene(v);
-            }
+            // Where the host's frame is on the screen (the canvas here is in that frame), for the grain.
+            float gx = 0, gy = 0;
+            if (v != null && scene == null) scene = findScene(v);
             Scene s = scene;
-            if (!overBlur && s != null && s.blurred != null && s.container.getWidth() > 0) {
-                s.container.getLocationOnScreen(there);
+            boolean placed = v != null && s != null && s.container.getWidth() > 0 && placeOf(v, s);
+            if (placed) {
+                hostToScreen.getValues(drawnVals);
+                drawnOnce = true;
+                sceneToScreen.getValues(vals);
+                gx = drawnVals[Matrix.MTRANS_X] + vals[Matrix.MTRANS_X];
+                gy = drawnVals[Matrix.MTRANS_Y] + vals[Matrix.MTRANS_Y];
+            }
+            boolean check = checking(host != null ? host.getContext() : null);
+            if (!overBlur && placed && s.blurred != null) {
+                // The blur's pixels to the scene's frame, then into the host's frame: the exact part under it.
                 Bitmap b = s.blurred;
                 m.setScale(s.container.getWidth() / (float) b.getWidth(), s.container.getHeight() / (float) b.getHeight());
-                m.postTranslate(r.left - (sx - there[0]), r.top - (sy - there[1]));
-                canvas.drawBitmap(b, m, art);
+                if (hostToScreen.invert(sceneToHost)) {
+                    m.postConcat(sceneToHost);
+                    if (check) {
+                        m.postTranslate(checkShift, checkShift);
+                        art.setBlendMode(sameWindow(v, s) ? android.graphics.BlendMode.DIFFERENCE : null);
+                    }
+                    canvas.drawBitmap(b, m, art);
+                }
                 drawnVersion = s.version;
             } else if (s != null) {
                 drawnVersion = s.version;
+            }
+            if (check) {
+                report(v, s, r, placed && !overBlur && s.blurred != null);
+                canvas.restoreToCount(save);
+                return;
             }
 
             fill.setColor(TINT);
@@ -370,7 +494,7 @@ final class GlassLook {
                 noise.setAlpha(Math.round(GRAIN * 255));
                 noise.setFilterBitmap(false);
             }
-            nm.setTranslate(r.left - sx, r.top - sy);
+            nm.setTranslate(-gx, -gy);
             noiseShader.setLocalMatrix(nm);
             canvas.drawRect(box, noise);
             canvas.restoreToCount(save);
@@ -390,6 +514,23 @@ final class GlassLook {
                 box.set(r.left + in, r.top + in, r.right - in, r.bottom - in);
                 canvas.drawRoundRect(box, rad - in, rad - in, line);
             }
+        }
+
+        private static boolean sameWindow(View v, Scene s) {
+            return v != null && v.getRootView() == s.container.getRootView();
+        }
+
+        /** Check mode: where this glass is on the screen (only when it moved), for tools/glass_check.py. */
+        private void report(View v, Scene s, Rect r, boolean blurred) {
+            if (v == null || !v.isShown()) return;
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            Rect now = new Rect(at[0] + r.left, at[1] + r.top, at[0] + r.right, at[1] + r.bottom);
+            if (now.equals(checked)) return;
+            checked.set(now);
+            String kind = !blurred ? "plain" : sameWindow(v, s) ? "same" : "window";
+            android.util.Log.i(CHECK_TAG, "rect " + kind + " " + now.left + " " + now.top + " " + now.right + " "
+                    + now.bottom + " r" + Math.round(radius) + " " + v.getClass().getSimpleName());
         }
 
         @Override public void getOutline(Outline outline) {
