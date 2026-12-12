@@ -20,11 +20,13 @@ import sys
 from PIL import Image
 
 # In check mode the glass and the layer behind it show the same sharp pattern of coloured lines, as a
-# difference: a glass in place is black, one even 1-2 px off shows the lines.
-# Share of a glass's pixels that may be lit without counting as off: its own text, icons, edges.
-LIMIT = 0.06
-# A pixel counts as pattern showing through at this brightness or above, below text-bright.
-LOW, HIGH = 40, 200
+# difference: a glass in place is black, one even 2 px off shows the lines in almost every tile.
+# Share of a glass's tiles that may hold vivid pixels (its own coloured toggles, pictures, chips):
+# in place scores up to 0.31 (the Theme picker), 2 px off scores 0.48 and more.
+LIMIT = 0.4
+# A pixel counts as pattern showing through when it is strongly coloured (the lines are vivid; text,
+# icons and the glass's own grey are not).
+CHROMA = 70
 
 
 def fades(log_text):
@@ -59,20 +61,30 @@ def rects(log_text, w, h):
 
 
 def score(img, box, rad, cover):
-    """Share of lit pixels inside the glass, away from its rounded corners and edges, counting only
-    pixels no other glass overlaps (glass on glass shows the lower glass, not the background)."""
+    """How much of the glass shows the pattern: the share of its 24 px tiles (away from the rounded
+    corners, and only where no other glass overlaps it) that hold vivid pixels. Misplaced glass shows
+    the pattern's lines in nearly every tile; its own coloured content (toggles, pictures, chips) sits
+    in a few."""
     l, t, r, b = box
     inset = min(rad, (r - l) // 2, (b - t) // 2) // 2 + 3
     px = img.load()
-    lit = total = 0
-    for y in range(t + inset, b - inset, 2):
-        for x in range(l + inset, r - inset, 2):
-            if cover[y][x] != 1:
+    tiles = lit = 0
+    for ty in range(t + inset, b - inset - 23, 24):
+        for tx in range(l + inset, r - inset - 23, 24):
+            own = hit = 0
+            for y in range(ty, ty + 24, 2):
+                for x in range(tx, tx + 24, 2):
+                    if cover[y][x] != 1:
+                        continue
+                    own += 1
+                    p = px[x, y]
+                    if max(p) - min(p) >= CHROMA:
+                        hit += 1
+            if own < 100:
                 continue
-            total += 1
-            if LOW <= max(px[x, y]) < HIGH:
-                lit += 1
-    return (lit / total if total else 0.0), total
+            tiles += 1
+            lit += hit >= 3
+    return (lit / tiles if tiles else 0.0), tiles
 
 
 def main():
@@ -102,7 +114,7 @@ def main():
             print(f"skip  {kind:6} {cls} {box}")
             continue
         s, n = score(img, box, rad, cover)
-        if n < 40:
+        if n < 4:
             continue
         checked += 1
         ok = s <= LIMIT
