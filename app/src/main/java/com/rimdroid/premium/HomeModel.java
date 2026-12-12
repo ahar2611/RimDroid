@@ -13,6 +13,9 @@ import java.util.List;
  * snapshot, and the expansions the game has. Nothing here explains internals to the player.
  */
 public final class HomeModel {
+    /** The stand-in title for a colony the player never named. */
+    static final String UNNAMED = "Your colony";
+
 
     /** The expansions in the order the game lists them, with their folder under Data/. */
     public static final String[][] EXPANSIONS = {
@@ -91,7 +94,7 @@ public final class HomeModel {
             m.saveName = newest.getName().substring(0, newest.getName().length() - 4);
             String name = colonyNameOf(newest);
             // A colony the player never named: a friendly stand-in, never a save's file name.
-            m.colonyName = name != null ? name : "Your colony";
+            m.colonyName = name != null ? name : UNNAMED;
         }
 
         File session = new File(userData, "RimDroid/last-session.properties");

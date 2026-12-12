@@ -567,7 +567,8 @@ public class PremiumActivity extends AppCompatActivity {
         // Play opens the game's own menu (Continue, new colony, load); straight into the last colony
         // is here, first, like the widget and the long-press shortcut.
         if (model != null && model.instance != null && model.saveName != null && model.colonyName != null)
-            sheet.item(R.drawable.ic_pd_play, getString(R.string.pd_menu_continue, model.colonyName), this::playLatest);
+            sheet.item(R.drawable.ic_pd_play, HomeModel.UNNAMED.equals(model.colonyName)
+                    ? getString(R.string.pd_menu_continue_last) : getString(R.string.pd_menu_continue, model.colonyName), this::playLatest);
         // The classic launcher is a developer tool now; everyone else gets the rebuilt screens.
         if (SettingsPage.devMode()) sheet.item(R.drawable.ic_pd_s_doc, getString(R.string.pd_menu_classic), () -> openClassic(null));
         sheet.item(R.drawable.ic_pd_s_download, getString(R.string.pd_menu_add_game), () -> openClassic("download"));

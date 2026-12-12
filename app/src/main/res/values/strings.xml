@@ -613,6 +613,7 @@ In the cloud: %2$s
     <string name="pd_menu_classic">Classic launcher (RimDroid)</string>
     <string name="pd_menu_add_game">Add a game copy</string>
     <string name="pd_menu_continue">Continue %1$s</string>
+    <string name="pd_menu_continue_last">Continue last colony</string>
 
     <!-- Premium launcher: welcome, sign-in and setup -->
     <string name="pd_brand">Rimverse</string>

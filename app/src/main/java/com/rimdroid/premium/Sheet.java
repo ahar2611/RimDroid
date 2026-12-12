@@ -341,15 +341,15 @@ final class Sheet {
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
             w.setGravity(Gravity.FILL);
             WindowManager.LayoutParams lp = w.getAttributes();
-            // Android 12+: the page behind is blurred for real, under a lighter dim, and the card
-            // turns to frosted glass over it. Otherwise (older Android, blur off in battery saver
-            // or by the phone): the dim and the card's frosted picture.
-            boolean blur = blurAvailable();
-            lp.dimAmount = blur ? 0.32f : 0.55f;
+            // Android 12+: our own page behind is blurred (in the app, so it works on every phone,
+            // Samsung's too, which turns cross-window blur off) under a lighter dim, and the card
+            // turns to frosted glass over it. Older Android: the dim and the card's frosted picture.
+            boolean blur = android.os.Build.VERSION.SDK_INT >= 31;
+            lp.dimAmount = blur ? 0.30f : 0.55f;
             lp.windowAnimations = R.style.PdSheetDim;
             if (blur) {
-                lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                lp.setBlurBehindRadius(dp(26));
+                blurPage(dp(24));
+                d.setOnDismissListener(x -> blurPage(0));
             }
             card.overBlur(blur);
             w.setAttributes(lp);
@@ -369,10 +369,26 @@ final class Sheet {
         }
     }
 
-    private boolean blurAvailable() {
-        if (android.os.Build.VERSION.SDK_INT < 31) return false;
-        WindowManager wm = a.getSystemService(WindowManager.class);
-        return wm != null && wm.isCrossWindowBlurEnabled();
+    /** Eases the blur on our page (the activity's content) to {@code radius} px; 0 takes it off. */
+    private void blurPage(int radius) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        View page = a.findViewById(android.R.id.content);
+        if (page == null) return;
+        Object running = page.getTag(R.id.pd_sheet_blur);
+        if (running instanceof android.animation.ValueAnimator) ((android.animation.ValueAnimator) running).cancel();
+        Object now = page.getTag(R.id.pd_sheet_blur_radius);
+        float from = now instanceof Float ? (Float) now : 0f;
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(from, radius);
+        va.setDuration(radius > 0 ? 220 : 160);
+        va.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        va.addUpdateListener(an -> {
+            float r = (Float) an.getAnimatedValue();
+            page.setTag(R.id.pd_sheet_blur_radius, r);
+            page.setRenderEffect(r < 0.5f ? null : android.graphics.RenderEffect.createBlurEffect(
+                    r, r, android.graphics.Shader.TileMode.CLAMP));
+        });
+        page.setTag(R.id.pd_sheet_blur, va);
+        va.start();
     }
 
     private static int lines(CharSequence s) {
