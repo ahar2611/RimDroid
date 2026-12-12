@@ -25,9 +25,11 @@ class Glass extends LinearLayout {
 
     private final Activity host;
     private final float radius;
-    // Two paints: the highlight's colour (10% white) on the art's paint would draw the art at 10%.
+    // Separate paints: a colour with alpha on the art's paint would draw the art see-through.
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Paint line = new Paint();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    { edge.setStyle(Paint.Style.STROKE); }
     private final Path clip = new Path();
     private final RectF box = new RectF();
     private final Matrix m = new Matrix();
@@ -37,9 +39,8 @@ class Glass extends LinearLayout {
         super(host);
         this.host = host;
         this.radius = PdUi.dp(host, radiusDp);
-        setWillNotDraw(false);
-        // The outline (for the shadow and the clip) and the hairline edge.
-        setBackground(PdUi.rounded(0x00000000, EDGE, host, radiusDp));
+        // Painted as the background, which every view draws; the outline gives the clip and shadow.
+        setBackground(new Pane());
         setClipToOutline(true);
     }
 
@@ -56,31 +57,47 @@ class Glass extends LinearLayout {
         return art;
     }
 
-    @Override public void draw(Canvas canvas) {
-        int w = getWidth(), h = getHeight();
-        box.set(0, 0, w, h);
-        clip.reset();
-        clip.addRoundRect(box, radius, radius, Path.Direction.CW);
-        canvas.save();
-        canvas.clipPath(clip);
-        Bitmap b = art(getContext());
-        View page = host.getWindow().getDecorView();
-        int sw = page.getWidth(), sh = page.getHeight();
-        if (b != null && sw > 0 && sh > 0) {
-            // Centre-crop the art to the screen, the way the pages show it, then shift it so this
-            // card shows the part of the screen it covers.
-            getLocationOnScreen(here);
-            page.getLocationOnScreen(screen);
-            float s = Math.max(sw / (float) b.getWidth(), sh / (float) b.getHeight());
-            m.setScale(s, s);
-            m.postTranslate((sw - b.getWidth() * s) / 2f - (here[0] - screen[0]) - getTranslationX(),
-                    (sh - b.getHeight() * s) / 2f - (here[1] - screen[1]) - getTranslationY());
-            canvas.drawBitmap(b, m, paint);
+    /** The art lined up with the screen, the tint, the top highlight and the hairline edge. */
+    private final class Pane extends android.graphics.drawable.Drawable {
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect r = getBounds();
+            int w = r.width(), h = r.height();
+            box.set(r);
+            clip.reset();
+            clip.addRoundRect(box, radius, radius, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            Bitmap b = art(getContext());
+            View page = host.getWindow().getDecorView();
+            int sw = page.getWidth(), sh = page.getHeight();
+            if (b != null && sw > 0 && sh > 0) {
+                // Centre-crop the art to the screen, the way the pages show it, then shift it so this
+                // card shows the part of the screen it covers (without its slide-in movement).
+                getLocationOnScreen(here);
+                page.getLocationOnScreen(screen);
+                float s = Math.max(sw / (float) b.getWidth(), sh / (float) b.getHeight());
+                m.setScale(s, s);
+                m.postTranslate(r.left + (sw - b.getWidth() * s) / 2f - (here[0] - screen[0]) + getTranslationX(),
+                        r.top + (sh - b.getHeight() * s) / 2f - (here[1] - screen[1]) + getTranslationY());
+                canvas.drawBitmap(b, m, paint);
+            }
+            fill.setColor(TINT);
+            canvas.drawRect(box, fill);
+            fill.setColor(HIGHLIGHT);
+            canvas.drawRect(r.left + radius, r.top, r.right - radius, r.top + PdUi.dp(getContext(), 1), fill);
+            canvas.restore();
+            edge.setColor(EDGE);
+            edge.setStrokeWidth(PdUi.dp(getContext(), 1));
+            float in = edge.getStrokeWidth() / 2f;
+            box.set(r.left + in, r.top + in, r.right - in, r.bottom - in);
+            canvas.drawRoundRect(box, radius - in, radius - in, edge);
         }
-        canvas.drawColor(TINT);
-        line.setColor(HIGHLIGHT);
-        canvas.drawRect(radius, 0, w - radius, PdUi.dp(getContext(), 1), line);
-        canvas.restore();
-        super.draw(canvas);
+        @Override public void getOutline(android.graphics.Outline outline) {
+            outline.setRoundRect(getBounds(), radius);
+            outline.setAlpha(1f);
+        }
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 }
