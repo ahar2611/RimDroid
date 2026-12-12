@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
  * still picture, not a live blur, so it costs nothing per frame (Arsen's rule for the frosted look).
  */
 class Glass extends LinearLayout {
-    static final int TINT = 0xCC1E2025, TINT_OVER_BLUR = 0xB01E2025, EDGE = 0x24FFFFFF, HIGHLIGHT = 0x1AFFFFFF;
+    static final int TINT = 0xCC1E2025, TINT_OVER_BLUR = 0xC81E2025, EDGE = 0x24FFFFFF, HIGHLIGHT = 0x1AFFFFFF;
 
     private static Bitmap art;
     private static int artRes;
