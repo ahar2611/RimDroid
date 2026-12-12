@@ -610,7 +610,7 @@ In the cloud: %2$s
     <string name="pd_welcome_title">Your colony, anywhere.</string>
     <string name="pd_welcome_meta">Get RimWorld to begin.</string>
     <string name="pd_get_rimworld">Get RimWorld</string>
-    <string name="pd_menu_classic">Classic launcher</string>
+    <string name="pd_menu_classic">Classic launcher (RimDroid)</string>
     <string name="pd_menu_add_game">Add a game copy</string>
     <string name="pd_menu_continue">Continue %1$s</string>
 
@@ -832,7 +832,7 @@ In the cloud: %2$s
     <string name="pd_lic_all">All notices</string>
     <string name="pd_done">Done</string>
     <string name="pd_dev_title">Developer</string>
-    <string name="pd_dev_classic">Classic launcher</string>
+    <string name="pd_dev_classic">Classic launcher (RimDroid)</string>
     <string name="pd_dev_add_copy">Add a game copy from a file</string>
     <string name="pd_dev_download">Game downloads</string>
     <string name="pd_dev_gog">Sign in with GOG</string>
