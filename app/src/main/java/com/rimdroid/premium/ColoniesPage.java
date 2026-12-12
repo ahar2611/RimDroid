@@ -254,6 +254,8 @@ final class ColoniesPage {
         if (gi == null) return;
         // The title names the save, so it's clear which card the menu is for.
         new Sheet(host, s.namedAfterColony() ? s.colony : s.colony + "  ·  " + s.fileLabel())
+                .item(R.drawable.ic_pd_play, c.getString(R.string.pd_c_play_this),
+                        () -> host.play(s.file.getName().replaceFirst("\\.rws$", ""), false))
                 .item(R.drawable.ic_pd_s_archive, c.getString(R.string.pd_c_back_up), () -> new Thread(() -> {
                     File copy = SaveFiles.backUp(gi, s.file);
                     host.runOnUiThread(() -> toast(copy != null ? R.string.pd_c_backed_up : R.string.pd_c_failed));

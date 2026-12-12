@@ -475,7 +475,7 @@ public class PremiumActivity extends AppCompatActivity {
             meta.setText("");
             playText.setText(R.string.pd_play);
         } else {
-            label.setText(R.string.pd_continue);
+            label.setText(R.string.pd_last_played);
             title.setText(m.colonyName);
             StringBuilder sb = new StringBuilder();
             if (m.day != null) sb.append(m.day);
@@ -566,6 +566,10 @@ public class PremiumActivity extends AppCompatActivity {
         Sheet sheet = new Sheet(this, null);
         // The classic launcher is a developer tool now; everyone else gets the rebuilt screens.
         if (SettingsPage.devMode()) sheet.item(R.drawable.ic_pd_s_doc, getString(R.string.pd_menu_classic), () -> openClassic(null));
+        // Play opens the game's own menu (Continue, new colony, load); straight into the last colony
+        // is here, like the widget and the long-press shortcut.
+        if (model != null && model.instance != null && model.saveName != null && model.colonyName != null)
+            sheet.item(R.drawable.ic_pd_play, getString(R.string.pd_menu_continue, model.colonyName), this::playLatest);
         sheet.item(R.drawable.ic_pd_s_download, getString(R.string.pd_menu_add_game), () -> openClassic("download"));
         sheet.show();
     }
@@ -638,6 +642,9 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     void play() { play(null, false); }
+
+    /** Play: straight into the colony Home shows as Continue, or the game's menu when there is none. */
+    void playLatest() { play(model != null ? model.saveName : null, false); }
 
     /**
      * Starts the game. {@code loadSave}: a save the Mobile UI mod opens at once (null = main menu);

@@ -598,6 +598,7 @@ In the cloud: %2$s
     <string name="mods_update_download">Download</string>
     <!-- Premium launcher (premium.PremiumActivity). English only for now. -->
     <string name="pd_continue">Continue</string>
+    <string name="pd_last_played">Last played</string>
     <string name="pd_ready">Ready</string>
     <string name="pd_play">Play</string>
     <string name="pd_more">More</string>
@@ -611,6 +612,7 @@ In the cloud: %2$s
     <string name="pd_get_rimworld">Get RimWorld</string>
     <string name="pd_menu_classic">Classic launcher</string>
     <string name="pd_menu_add_game">Add a game copy</string>
+    <string name="pd_menu_continue">Continue %1$s</string>
 
     <!-- Premium launcher: welcome, sign-in and setup -->
     <string name="pd_brand">Rimverse</string>
@@ -738,6 +740,7 @@ In the cloud: %2$s
     <string name="pd_c_latest">Latest · %1$s</string>
     <string name="pd_c_latest_only">Latest</string>
     <string name="pd_c_back_up">Back up</string>
+    <string name="pd_c_play_this">Play this colony</string>
     <string name="pd_c_export">Save a copy to the phone</string>
     <string name="pd_c_delete">Delete</string>
     <string name="pd_c_delete_title">Delete %1$s?</string>
