@@ -74,7 +74,7 @@ final class AppUpdate {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static int state = IDLE;
     private static long done, total;
-    private static Runnable listener;
+    private static Runnable listener, settingsRow;
     private static boolean checking;
 
     private AppUpdate() {}
@@ -101,6 +101,9 @@ final class AppUpdate {
 
     /** Called on the UI thread whenever anything here changes (the pill, the sheet). */
     static void listen(Runnable r) { listener = r; }
+
+    /** The Settings page's Version row; one at a time, replaced each time the page is built. */
+    static void watchFromSettings(Runnable r) { settingsRow = r; }
 
     static int state() { return state; }
     static long done() { return done; }
@@ -322,8 +325,9 @@ final class AppUpdate {
     }
 
     private static void changed() {
-        Runnable l = listener;
+        Runnable l = listener, s = settingsRow;
         if (l != null) l.run();
+        if (s != null) s.run();
     }
 
     /** True if release tag {@code tag} is strictly newer than {@code installed} ("0.3.10" > "0.3.4"). */

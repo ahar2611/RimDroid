@@ -461,18 +461,24 @@ final class SettingsPage {
             AppUpdate.setBeta(c, on);
             for (View v : shownWithBeta) v.setVisibility(on ? View.VISIBLE : View.GONE);
         });
-        String number = BuildConfig.VERSION_NAME.replace("-mobile", "");
-        AppUpdate.Release newer = AppUpdate.switchedOn() ? AppUpdate.known() : null;
-        String version = newer != null ? c.getString(R.string.pd_set_version_new, number, newer.version())
-                : AppUpdate.switchedOn() && AppUpdate.upToDate() ? c.getString(R.string.pd_set_version_current, number) : number;
-        LinearLayout ver = PdUi.valueRow(c, c.getString(R.string.pd_set_version), version);
+        LinearLayout ver = PdUi.valueRow(c, c.getString(R.string.pd_set_version), versionText());
         ver.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 0));
         ver.setClickable(true);
-        ver.setOnClickListener(v -> tapVersion(ver, version));
+        ver.setOnClickListener(v -> tapVersion(ver, versionText()));
         PdUi.addRow(g, ver);
+        // Keeps "0.3.5 ready" true when a switch above changes it or a check comes back.
+        AppUpdate.watchFromSettings(() -> PdUi.setValue(ver, versionText()));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_report), null, v -> host.openReportForm(null)));
         PdUi.addRow(g, PdUi.linkRow(c, c.getString(R.string.pd_set_licenses), null, v -> showLicenses()));
         addSection(col, R.string.pd_set_about, g);
+    }
+
+    /** "0.3.4 · 0.3.5 ready", "0.3.4 · up to date" or just the number. */
+    private String versionText() {
+        String number = BuildConfig.VERSION_NAME.replace("-mobile", "");
+        AppUpdate.Release newer = AppUpdate.switchedOn() ? AppUpdate.known() : null;
+        return newer != null ? c.getString(R.string.pd_set_version_new, number, newer.version())
+                : AppUpdate.switchedOn() && AppUpdate.upToDate() ? c.getString(R.string.pd_set_version_current, number) : number;
     }
 
     /** The home-screen icon's colours as a grid of the real icons; the current one is ringed. */
