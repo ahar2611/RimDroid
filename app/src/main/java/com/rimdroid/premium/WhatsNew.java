@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  */
 final class WhatsNew {
     private static final String TAG = "RimDroid/WhatsNew";
-    private static final String RELEASES = "https://api.github.com/repos/ahar2611/RimDroid/releases?per_page=20";
+    private static final String RELEASES = "https://api.github.com/repos/ahar2611/rimverse-mobile/releases?per_page=20";
     private static final String KEY_ON = "pd_whats_new";
     private static final String KEY_SEEN = "pd_wn_seen_code";      // version code the notes were looked up for
     private static final String KEY_TRIES = "pd_wn_tries";         // failed look-ups for the current version

@@ -452,7 +452,7 @@ public class LauncherActivity extends AppCompatActivity {
     private static String[] fetchLatestTag() {
         try {
             java.net.HttpURLConnection c = (java.net.HttpURLConnection)
-                    new java.net.URL("https://api.github.com/repos/ahar2611/RimDroid/releases/latest")
+                    new java.net.URL("https://api.github.com/repos/ahar2611/rimverse-mobile/releases/latest")
                             .openConnection();
             c.setRequestProperty("Accept", "application/vnd.github+json");
             c.setConnectTimeout(8000);
