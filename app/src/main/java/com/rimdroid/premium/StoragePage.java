@@ -128,15 +128,14 @@ final class StoragePage {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout head = new LinearLayout(c);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setBaselineAligned(true);
-        head.addView(PdUi.text(c, size(result.total), 22, 800, PdUi.TEXT));
+        // The total, with "used by RimWorld · 209 GB free on phone" under it (beside it, the line
+        // wrapped on phones and its second line was cut).
+        col.addView(PdUi.text(c, size(result.total), 22, 800, PdUi.TEXT));
         TextView meta = PdUi.text(c, c.getString(R.string.pd_st_used, size(result.freeOnDevice)), 12, 400, PdUi.MUTED);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        mlp.setMarginStart(PdUi.dp(c, 8));
-        head.addView(meta, mlp);
-        col.addView(head);
+        meta.setMaxLines(2);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = PdUi.dp(c, 2);
+        col.addView(meta, mlp);
 
         // The split as one bar: a thin gap between parts, rounded ends.
         LinearLayout bar = new LinearLayout(c);
