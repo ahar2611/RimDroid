@@ -98,6 +98,7 @@ static JavaVM* g_jvm;
 static jclass g_activity_class;
 static jmethodID g_waylith_ready_method;
 static jmethodID g_haptic_method;
+static jmethodID g_share_method;
 
 // ---- C# mod <-> ClrActivity bridge (haptics, back, background autosave, radial hold) ----
 static pthread_mutex_t g_bridge_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -110,6 +111,20 @@ static int g_touch_holding = 0;
 static float g_touch_x = 0.0f, g_touch_y = 0.0f;
 static int g_safe_left = 0, g_safe_top = 0, g_safe_right = 0, g_safe_bottom = 0;
 static uint64_t g_save_gen = 0, g_save_ack_gen = 0;
+
+// Bridge version handshake (B1). The app's side: 2 = haptic kinds 3-6, battery/thermal, share;
+// 3 = haptic kinds 7-14 (Select, Success, Error, Warning, Light, Medium, Heavy, Soft);
+// 4 = the start cover holds until the mod's START_DONE (1<<10); 5 = start progress in the flags
+// (percent bits 16-22, step bits 24-25); 6 = the saves gate (RIMVERSE_SAVES_GATE).
+// The mod reports its own with rd_clr_set_mod_bridge_version; each side uses only what both know.
+#define APP_BRIDGE_VERSION 6
+static int g_mod_bridge_version = 1;
+// Battery and thermal state, kept current by ClrActivity (on change, at most every 30 s).
+static int g_battery_pct = -1, g_battery_charging = 0, g_thermal = -1;
+// Colony size for real-device results (D2), set by the mod when a colony loads or grows.
+static int g_colonists = -1, g_map_size = -1;
+// Performance presets: the frame rate the launcher wants now (-1 = no opinion, 0 = no cap).
+static int g_frame_target = -1;
 
 static void push_action_locked(int action) {
     int next = (g_action_tail + 1) % ACTION_Q_CAP;
@@ -129,6 +144,10 @@ static void cache_activity_refs(JNIEnv* env, jclass clazz) {
             g_waylith_ready_method = (*env)->GetStaticMethodID(env, g_activity_class, "onWaylithReady", "()V");
         if (!g_haptic_method)
             g_haptic_method = (*env)->GetStaticMethodID(env, g_activity_class, "onNativeHaptic", "(I)V");
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        if (!g_share_method)
+            g_share_method = (*env)->GetStaticMethodID(env, g_activity_class, "onNativeShare",
+                                                       "(Ljava/lang/String;Ljava/lang/String;)V");
         if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     }
 }
@@ -176,6 +195,109 @@ __attribute__((visibility("default"))) void rd_clr_haptic(int kind) {
     }
     (*env)->CallStaticVoidMethod(env, cls, m, (jint)kind);
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+}
+
+static JNIEnv* attach_env(void) {
+    JavaVM* vm = g_jvm;
+    if (!vm) return NULL;
+    JNIEnv* env = NULL;
+    jint res = (*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6);
+    if (res == JNI_EDETACHED) {
+        if ((*vm)->AttachCurrentThreadAsDaemon(vm, &env, NULL) != JNI_OK) return NULL;
+    } else if (res != JNI_OK) {
+        return NULL;
+    }
+    return env;
+}
+
+// ---- Bridge v2 (B1) ----
+__attribute__((visibility("default"))) int rd_clr_bridge_version(void) { return APP_BRIDGE_VERSION; }
+
+__attribute__((visibility("default"))) void rd_clr_set_mod_bridge_version(int version) {
+    pthread_mutex_lock(&g_bridge_lock);
+    g_mod_bridge_version = version;
+    pthread_mutex_unlock(&g_bridge_lock);
+}
+
+// Battery percent (-1 unknown), charging (0/1) and PowerManager thermal status (-1 unknown, 0 none ..
+// 6 shutdown). Returns 1 once the app has reported at least once.
+__attribute__((visibility("default"))) int rd_clr_get_battery(int* percent, int* charging, int* thermal) {
+    pthread_mutex_lock(&g_bridge_lock);
+    if (percent) *percent = g_battery_pct;
+    if (charging) *charging = g_battery_charging;
+    if (thermal) *thermal = g_thermal;
+    int known = g_battery_pct >= 0;
+    pthread_mutex_unlock(&g_bridge_lock);
+    return known;
+}
+
+// Opens Android's share sheet for a file (UTF-8 path inside the game's folder or the app's cache),
+// with a short text. Either may be NULL. Returns at once; the sheet opens on the UI thread.
+__attribute__((visibility("default"))) void rd_clr_share(const char* path, const char* text) {
+    jclass cls = g_activity_class;
+    jmethodID m = g_share_method;
+    if (!cls || !m) return;
+    JNIEnv* env = attach_env();
+    if (!env) return;
+    jstring jp = path ? (*env)->NewStringUTF(env, path) : NULL;
+    jstring jt = text ? (*env)->NewStringUTF(env, text) : NULL;
+    (*env)->CallStaticVoidMethod(env, cls, m, jp, jt);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    if (jp) (*env)->DeleteLocalRef(env, jp);
+    if (jt) (*env)->DeleteLocalRef(env, jt);
+}
+
+// Colonists on the player's maps and the main map's width in cells (-1 = unknown). Cheap; call it
+// when a colony loads and now and then after (e.g. once an in-game day).
+__attribute__((visibility("default"))) void rd_clr_set_colony_info(int colonists, int map_size) {
+    pthread_mutex_lock(&g_bridge_lock);
+    g_colonists = colonists;
+    g_map_size = map_size;
+    pthread_mutex_unlock(&g_bridge_lock);
+}
+
+// The frame rate the launcher wants right now: the preset's, Battery's while the battery is low (X5),
+// or the screen's slowest while paused on Balanced. -1 = leave the game's own, 0 = no cap. Poll it
+// about once a second and apply it when it changes.
+__attribute__((visibility("default"))) int rd_clr_get_frame_target(void) {
+    pthread_mutex_lock(&g_bridge_lock);
+    int v = g_frame_target;
+    pthread_mutex_unlock(&g_bridge_lock);
+    return v;
+}
+
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeSetFrameTarget(JNIEnv* env, jclass clazz, jint fps) {
+    (void)env; (void)clazz;
+    pthread_mutex_lock(&g_bridge_lock);
+    g_frame_target = (int)fps;
+    pthread_mutex_unlock(&g_bridge_lock);
+}
+
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeGetColonyInfo(JNIEnv* env, jclass clazz, jintArray out) {
+    (void)clazz;
+    if (!out || (*env)->GetArrayLength(env, out) < 2) return;
+    pthread_mutex_lock(&g_bridge_lock);
+    jint v[2] = { g_colonists, g_map_size };
+    pthread_mutex_unlock(&g_bridge_lock);
+    (*env)->SetIntArrayRegion(env, out, 0, 2, v);
+}
+
+JNIEXPORT jint JNICALL Java_com_rimdroid_ClrActivity_nativeGetModBridgeVersion(JNIEnv* env, jclass clazz) {
+    (void)env; (void)clazz;
+    pthread_mutex_lock(&g_bridge_lock);
+    int v = g_mod_bridge_version;
+    pthread_mutex_unlock(&g_bridge_lock);
+    return (jint)v;
+}
+
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeSetBattery(JNIEnv* env, jclass clazz,
+                                                                    jint percent, jint charging, jint thermal) {
+    (void)env; (void)clazz;
+    pthread_mutex_lock(&g_bridge_lock);
+    g_battery_pct = (int)percent;
+    g_battery_charging = charging ? 1 : 0;
+    g_thermal = (int)thermal;
+    pthread_mutex_unlock(&g_bridge_lock);
 }
 
 __attribute__((visibility("default"))) void rd_clr_set_mod_flags(int flags) {
@@ -238,7 +360,7 @@ JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_nativeSetTouchHold(JNIEnv* 
                                                                       jint holding, jfloat x, jfloat y) {
     (void)env; (void)clazz;
     pthread_mutex_lock(&g_bridge_lock);
-    g_touch_holding = holding ? 1 : 0;
+    g_touch_holding = holding;   /* 1 finger down, 2 long press fired (the mod reads both) */
     g_touch_x = x;
     g_touch_y = y;
     pthread_mutex_unlock(&g_bridge_lock);

@@ -173,6 +173,28 @@ Donate icon (app/src/main/res/drawable/ic_donate.xml): "Donate" by Edward Boatma
 from the Noun Project, licensed under CC BY 3.0.
 https://thenounproject.com/icon/donate-285/
 
+Keyline Icons (app/src/main/res/drawable/ic_pd_*.xml)  MIT License
+Copyright (c) 2026 Keyline Icons. https://keylineicons.com/
+Full text: LICENSES/Keyline-Icons-MIT.txt
+
+Discord and Ko-fi marks (ic_pd_link_discord.xml, ic_pd_link_kofi.png) on the links
+to our Discord server and Ko-fi page. Discord's symbol is used in Blurple as its
+brand guidelines allow (path from Simple Icons, CC0); Ko-fi's symbol is the
+official file from Ko-fi's brand assets, unchanged. Discord is a trademark of
+Discord Inc.; Ko-fi is a trademark of Ko-fi Labs Ltd. Neither endorses this app.
+
+The Steam logo (ic_pd_steam.xml, path from Simple Icons, CC0) labels signing in
+with a Steam account. Steam and the Steam logo are trademarks of Valve
+Corporation, which does not endorse this app.
+
+--------------------------------------------------------------------------------
+FONTS
+--------------------------------------------------------------------------------
+
+Inter (app/src/main/res/font/inter_*.ttf)  SIL Open Font License 1.1
+Copyright (c) 2016 The Inter Project Authors. https://github.com/rsms/inter
+Full text: LICENSES/Inter-OFL-1.1.txt
+
 ================================================================================
 Each third-party component remains subject to its own license terms. The links
 above identify the applicable upstream projects and terms; components distributed
