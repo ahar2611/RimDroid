@@ -523,7 +523,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         list = new RecyclerView(this);
         list.setClipToPadding(false);
         list.setPadding(port ? dp(12) : 0, 0, port ? dp(12) : 0, dp(12));
-        int span = port ? 1 : (getResources().getConfiguration().screenWidthDp >= 900 ? 4 : 3);
+        int span = port ? 1 : (getResources().getConfiguration().screenWidthDp >= 1200 ? 4 : 3);
         GridLayoutManager glm = new GridLayoutManager(this, span);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override public int getSpanSize(int position) { return position >= shown.size() ? span : 1; }
