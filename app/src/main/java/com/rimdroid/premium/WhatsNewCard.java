@@ -62,7 +62,7 @@ final class WhatsNewCard {
     private View build(WhatsNew.Notes n) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(PdUi.rounded(0xB8121417, PdUi.GLASS_STROKE, host, PdUi.CARD_RADIUS));
+        box.setBackground(GlassLook.of(host, PdUi.CARD_RADIUS));
         box.setElevation(PdUi.dp(host, 10));
         box.setPadding(PdUi.dp(host, 16), PdUi.dp(host, 14), PdUi.dp(host, 16), PdUi.dp(host, 14));
         box.setClickable(true);   // taps on the card stay on the card

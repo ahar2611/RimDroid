@@ -153,7 +153,7 @@ final class PdUi {
 
     /** The glass card every list and group sits on. */
     static Drawable card(Context c) {
-        return rounded(GLASS, GLASS_STROKE, c, CARD_RADIUS);
+        return GlassLook.of(c, CARD_RADIUS);
     }
 
     static Drawable pressable(Context c, Drawable content, float radiusDp) {
@@ -168,7 +168,7 @@ final class PdUi {
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(c, 16), 0, dp(c, 16), 0);
         b.setMinWidth(dp(c, 44));
-        b.setBackground(pressable(c, rounded(GLASS, GLASS_STROKE, c, BUTTON_RADIUS), BUTTON_RADIUS));
+        b.setBackground(GlassLook.pressable(c, BUTTON_RADIUS));
         b.setClickable(true);
         b.setFocusable(true);
         b.setOnClickListener(onClick);
@@ -215,7 +215,7 @@ final class PdUi {
         ImageView b = new ImageView(c);
         b.setImageResource(icon);
         b.setScaleType(ImageView.ScaleType.CENTER);
-        b.setBackground(c.getDrawable(R.drawable.pd_glass_button));
+        b.setBackground(GlassLook.pressable(c, BUTTON_RADIUS));
         b.setContentDescription(description);
         b.setClickable(true);
         b.setFocusable(true);

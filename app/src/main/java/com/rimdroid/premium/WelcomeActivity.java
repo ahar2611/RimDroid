@@ -87,6 +87,7 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_welcome);
+        GlassLook.inflated(this);
         PdUi.shadeShortPortrait(this);
         PdUi.narrowOnTablet(this, R.id.pd_brand, R.id.w_info, R.id.w_panel);
         int brandIcon = AppIcon.mipmap(this, AppIcon.current(this));

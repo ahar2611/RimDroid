@@ -182,7 +182,7 @@ final class ColoniesPage {
     private View card(SaveFiles.Save s, boolean latest, long now, boolean port, SaveMods.Check check) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(port ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        card.setBackground(PdUi.pressable(c, PdUi.rounded(PdUi.GLASS, 0, c, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
+        card.setBackground(PdUi.pressable(c, GlassLook.plain(c, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
         // Drawn over the art too: the edge (amber for the save Home continues) frames the whole card.
         android.graphics.drawable.GradientDrawable edge = PdUi.rounded(0, 0, c, PdUi.CARD_RADIUS);
         edge.setStroke(PdUi.dp(c, latest ? 2 : 1), latest ? PdUi.AMBER : PdUi.GLASS_STROKE);

@@ -155,6 +155,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
         content = new FrameLayout(this);
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        GlassLook.scene(root, art, dim);
         content.addView(port ? buildPortrait() : buildLandscape(), new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -343,7 +344,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(dp(14), 0, dp(6), 0);
-        box.setBackground(PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, this, PdUi.BUTTON_RADIUS));
+        box.setBackground(GlassLook.of(this, PdUi.BUTTON_RADIUS));
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_pd_search);
         icon.setColorFilter(PdUi.MUTED);
@@ -502,7 +503,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         t.setPadding(dp(16), 0, dp(16), 0);
         t.setMinHeight(dp(38));
         t.setBackground(PdUi.pressable(this, on ? PdUi.rounded(0xFFF3EFE6, 0, this, PdUi.BUTTON_RADIUS)
-                : PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, this, PdUi.BUTTON_RADIUS), PdUi.BUTTON_RADIUS));
+                : GlassLook.of(this, PdUi.BUTTON_RADIUS), PdUi.BUTTON_RADIUS));
         t.setClickable(true);
         t.setSelected(on);
         t.setOnClickListener(click);
@@ -954,7 +955,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
     private Holder makeCard(ViewGroup parent) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(PdUi.pressable(this, PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, this, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
+        card.setBackground(GlassLook.pressable(this, PdUi.CARD_RADIUS));
         card.setClipToOutline(true);
         card.setClickable(true);
         card.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
@@ -989,7 +990,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(8), dp(12), dp(8));
-        row.setBackground(PdUi.pressable(this, PdUi.rounded(PdUi.GLASS, PdUi.GLASS_STROKE, this, PdUi.CARD_RADIUS), PdUi.CARD_RADIUS));
+        row.setBackground(GlassLook.pressable(this, PdUi.CARD_RADIUS));
         row.setClickable(true);
         row.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
         FrameLayout pic = new FrameLayout(this);
@@ -1440,6 +1441,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         View dim = new View(this);
         dim.setBackgroundColor(0xB30D0C0B);
         page.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+        GlassLook.scene(page, art, dim);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);

@@ -377,7 +377,7 @@ final class Sheet {
         Object n = page.getTag(R.id.pd_sheet_blur_count);
         int open = Math.max(0, (n instanceof Integer ? (Integer) n : 0) + delta);
         page.setTag(R.id.pd_sheet_blur_count, open);
-        blurPage(open > 0 ? dp(24) : 0);
+        blurPage(open > 0 ? dp(40) : 0);   // the strongest blur, like the game's Strong
     }
 
     /** Eases the blur on our page (the activity's content) to {@code radius} px; 0 takes it off. */
