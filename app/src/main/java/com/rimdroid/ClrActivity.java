@@ -1365,14 +1365,15 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     // Always move the game's pointer immediately on finger down so hover state updates
                     // before ACTION_UP (Waylith/ImGui widgets ignore clicks if hover + down + up share 1 frame).
                     if (placeMode != 1 || !isEdgeTap(x, y)) pointerTo(x, y);
+                    // The mod sees a hold from the first touch (R2 hold-to-confirm), not only after the long press.
+                    try { nativeSetTouchHold(1, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
                     ui.postDelayed(longPress, LONG_PRESS_MS);
                     break;
                 case android.view.MotionEvent.ACTION_POINTER_DOWN:
                     ui.removeCallbacks(longPress);
-                    if (radialHolding) {
-                        radialHolding = false;
-                        try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
-                    }
+                    radialHolding = false;
+                    // A second finger is a gesture, not a hold.
+                    try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
                     pending = false;
                     release(x, y);
                     endTwoPan();
@@ -1458,6 +1459,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                         placeMode = 0; hovering = false;
                         break;
                     }
+                    try { nativeSetTouchHold(0, gx(x), gy(y)); } catch (UnsatisfiedLinkError ignored) {}
                     if (!gesture && !rightClicked) {
                         if (hovering) {
                             latchPreviewCell();               // the ghost stays where the finger left it
