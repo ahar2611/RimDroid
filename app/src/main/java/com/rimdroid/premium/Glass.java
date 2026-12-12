@@ -18,7 +18,7 @@ import android.widget.LinearLayout;
  * still picture, not a live blur, so it costs nothing per frame (Arsen's rule for the frosted look).
  */
 class Glass extends LinearLayout {
-    static final int TINT = 0xCC1E2025, EDGE = 0x24FFFFFF, HIGHLIGHT = 0x1AFFFFFF;
+    static final int TINT = 0xCC1E2025, TINT_OVER_BLUR = 0xB01E2025, EDGE = 0x24FFFFFF, HIGHLIGHT = 0x1AFFFFFF;
 
     private static Bitmap art;
     private static int artRes;
@@ -34,6 +34,17 @@ class Glass extends LinearLayout {
     private final RectF box = new RectF();
     private final Matrix m = new Matrix();
     private final int[] here = new int[2], screen = new int[2];
+    private boolean overBlur;
+
+    /**
+     * The window behind is blurred for real (Android 12+, when the phone allows it): no picture,
+     * a lighter tint, so the blurred page shows through like frosted glass.
+     */
+    void overBlur(boolean on) {
+        overBlur = on;
+        invalidate();
+        if (getBackground() != null) getBackground().invalidateSelf();
+    }
 
     Glass(Activity host, float radiusDp) {
         super(host);
@@ -70,7 +81,7 @@ class Glass extends LinearLayout {
             Bitmap b = art(getContext());
             View page = host.getWindow().getDecorView();
             int sw = page.getWidth(), sh = page.getHeight();
-            if (b != null && sw > 0 && sh > 0) {
+            if (!overBlur && b != null && sw > 0 && sh > 0) {
                 // Centre-crop the art to the screen, the way the pages show it, then shift it so this
                 // card shows the part of the screen it covers (without its slide-in movement).
                 getLocationOnScreen(here);
@@ -81,7 +92,7 @@ class Glass extends LinearLayout {
                         r.top + (sh - b.getHeight() * s) / 2f - (here[1] - screen[1]) + getTranslationY());
                 canvas.drawBitmap(b, m, paint);
             }
-            fill.setColor(TINT);
+            fill.setColor(overBlur ? TINT_OVER_BLUR : TINT);
             canvas.drawRect(box, fill);
             fill.setColor(HIGHLIGHT);
             canvas.drawRect(r.left + radius, r.top, r.right - radius, r.top + PdUi.dp(getContext(), 1), fill);

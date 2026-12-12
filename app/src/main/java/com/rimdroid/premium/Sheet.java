@@ -341,8 +341,17 @@ final class Sheet {
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
             w.setGravity(Gravity.FILL);
             WindowManager.LayoutParams lp = w.getAttributes();
-            lp.dimAmount = 0.55f;
+            // Android 12+: the page behind is blurred for real, under a lighter dim, and the card
+            // turns to frosted glass over it. Otherwise (older Android, blur off in battery saver
+            // or by the phone): the dim and the card's frosted picture.
+            boolean blur = blurAvailable();
+            lp.dimAmount = blur ? 0.32f : 0.55f;
             lp.windowAnimations = R.style.PdSheetDim;
+            if (blur) {
+                lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                lp.setBlurBehindRadius(dp(26));
+            }
+            card.overBlur(blur);
             w.setAttributes(lp);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             // Keep the game's full screen: the bars must not pop up because a menu opened.
@@ -358,6 +367,12 @@ final class Sheet {
         } else {
             d.show();
         }
+    }
+
+    private boolean blurAvailable() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        WindowManager wm = a.getSystemService(WindowManager.class);
+        return wm != null && wm.isCrossWindowBlurEnabled();
     }
 
     private static int lines(CharSequence s) {
