@@ -25,7 +25,9 @@ class Glass extends LinearLayout {
 
     private final Activity host;
     private final float radius;
+    // Two paints: the highlight's colour (10% white) on the art's paint would draw the art at 10%.
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint line = new Paint();
     private final Path clip = new Path();
     private final RectF box = new RectF();
     private final Matrix m = new Matrix();
@@ -76,8 +78,8 @@ class Glass extends LinearLayout {
             canvas.drawBitmap(b, m, paint);
         }
         canvas.drawColor(TINT);
-        paint.setColor(HIGHLIGHT);
-        canvas.drawRect(radius, 0, w - radius, PdUi.dp(getContext(), 1), paint);
+        line.setColor(HIGHLIGHT);
+        canvas.drawRect(radius, 0, w - radius, PdUi.dp(getContext(), 1), line);
         canvas.restore();
         super.draw(canvas);
     }
