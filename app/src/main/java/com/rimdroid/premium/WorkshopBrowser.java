@@ -1546,8 +1546,8 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
     /** "Works with your game", or the newest version it says it is made for. */
     @Nullable
     private String versionFit(WorkshopApi.Item it) {
-        if (gameVersion.isEmpty()) return null;
-        if (it.tags.contains(gameVersion)) return getString(R.string.pd_wb_works_with_game);
+        // Without the game's own version (not read yet, or no Version.txt) the newest one the mod names still helps.
+        if (!gameVersion.isEmpty() && it.tags.contains(gameVersion)) return getString(R.string.pd_wb_works_with_game);
         String best = null;
         for (String t : it.tags) {
             if (!t.matches("\\d+\\.\\d+")) continue;
