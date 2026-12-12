@@ -175,6 +175,17 @@ final class SettingsPage {
         markBackground(frames);
         g.addView(hs, new LinearLayout.LayoutParams(-1, -2));
         addSection(col, R.string.pd_set_bg, g);
+
+        // The Thrumbo in Home's corner (its page opens from there).
+        LinearLayout pg = PdUi.group(c);
+        MaterialSwitch pet = PdUi.toggle(c, ThrumboPet.switchedOn());
+        pet.setOnCheckedChangeListener((b, on) -> ThrumboPet.setSwitchedOn(on));
+        LinearLayout pr = PdUi.row(c, "Thrumbo on Home", null, pet);
+        pr.setOnClickListener(v -> pet.toggle());
+        PdUi.addRow(pg, pr);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.topMargin = PdUi.dp(c, 10);
+        col.addView(pg, plp);
     }
 
     private void markBackground(List<FrameLayout> frames) {

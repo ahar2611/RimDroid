@@ -59,12 +59,18 @@ public class PremiumActivity extends AppCompatActivity {
     private static String pageOnReturn;
 
     static void openPageOnReturn(String target) { pageOnReturn = target; }
+
+    /** The Thrumbo's "Update" news: Home opens the update sheet when it comes back. */
+    private static boolean updateOnReturn;
+
+    static void openUpdateOnReturn() { updateOnReturn = true; }
     private static final String STATE_PAGE = "pd_page";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HomeModel model;
     private WhatsNewCard whatsNew;
     private UpdatePill updates;
+    private ThrumboIcon thrumbo;
     private Bitmap heroBitmap;
     private boolean launching;
     private String page = PAGE_HOME;
@@ -112,6 +118,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (savedInstanceState == null) whatsNew.checkInBackground();
         updates = new UpdatePill(this);
         updates.checkIfDue();   // at most every 6 hours
+        thrumbo = ThrumboIcon.attach(this);
 
         bindPage(R.id.pd_nav_home, PAGE_HOME);
         bindPage(R.id.pd_nav_colonies, PAGE_COLONIES);
@@ -195,6 +202,10 @@ public class PremiumActivity extends AppCompatActivity {
                 // Pages show what may have changed while away (a new save, a downloaded mod).
                 showPage(page);
                 pushAfterGame();
+                if (updateOnReturn) {
+                    updateOnReturn = false;
+                    if (updates != null && AppUpdate.known() != null) updates.openSheet();
+                }
                 AppShortcuts.publish(getApplicationContext(), m);
                 if (continueOnLoad) {
                     continueOnLoad = false;
@@ -248,6 +259,7 @@ public class PremiumActivity extends AppCompatActivity {
         View more = findViewById(R.id.pd_more);
         if (more != null) more.setVisibility(SettingsPage.devMode() ? View.VISIBLE : View.GONE);
         if (updates != null) updates.refresh(home);
+        if (thrumbo != null) thrumbo.refresh(home, model);
         findViewById(R.id.pd_dim).setVisibility(home ? View.GONE : View.VISIBLE);
         if (whatsNew != null) whatsNew.refresh(home);
         // Pages sit on frosted glass: the same art, blurred, under a lighter dim.

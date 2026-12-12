@@ -84,7 +84,7 @@ final class UpdatePill {
         else if (s == AppUpdate.DOWNLOADING) setProgress(true);
     }
 
-    private void openSheet() {
+    void openSheet() {
         AppUpdate.Release r = AppUpdate.known();
         if (r == null) { refresh(home); return; }
         LinearLayout body = new LinearLayout(host);

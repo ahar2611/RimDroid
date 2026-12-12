@@ -96,6 +96,12 @@
             android:theme="@style/Theme.RimDroid.Premium" />
 
         <activity
+            android:name=".premium.ThrumboActivity"
+            android:exported="false"
+            android:screenOrientation="fullUser"
+            android:theme="@style/Theme.RimDroid.Premium" />
+
+        <activity
             android:name=".premium.PremiumActivity"
             android:exported="true"
             android:label="@string/app_short_name"
