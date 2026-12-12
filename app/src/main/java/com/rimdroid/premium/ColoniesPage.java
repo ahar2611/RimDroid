@@ -246,7 +246,7 @@ final class ColoniesPage {
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setPadding(PdUi.dp(c, 10), 0, PdUi.dp(c, 12), 0);
-        chip.setBackground(PdUi.pressable(c, PdUi.rounded(0x29EDB24C, 0, c, 100), 100));
+        chip.setBackground(PdUi.pressable(c, PdUi.rounded((PdUi.AMBER & 0x00FFFFFF) | 0x29000000, 0, c, 100), 100));
         ImageView icon = new ImageView(c);
         icon.setImageResource(R.drawable.ic_pd_warning);
         icon.setColorFilter(PdUi.AMBER_TEXT);

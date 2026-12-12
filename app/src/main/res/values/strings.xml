@@ -760,6 +760,7 @@ In the cloud: %2$s
     <string-array name="pd_bg_names">
         <item>Ringed world</item>
         <item>Amber world</item>
+        <item>Crimson world</item>
     </string-array>
     <string name="pd_set_save_library">Mod warnings on saves</string>
     <string name="pd_c_latest">Latest · %1$s</string>

@@ -83,6 +83,7 @@ public class PremiumActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        HomeBackground.applyAccent(this);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_premium);
         GlassLook.inflated(this);
@@ -288,12 +289,33 @@ public class PremiumActivity extends AppCompatActivity {
 
     /** Settings picked another Home background: the page behind shows it at once. */
     void backgroundChanged() {
+        // The picked world brings its accent: rebuild the open page so its switches show it at once.
+        HomeBackground.applyAccent(this);
+        if (!PAGE_HOME.equals(page)) {
+            android.widget.ScrollView sv = findScroll(findViewById(R.id.pd_page));
+            int y = sv != null ? sv.getScrollY() : 0;
+            showPage(page);
+            android.widget.ScrollView again = findScroll(findViewById(R.id.pd_page));
+            if (again != null) again.post(() -> again.scrollTo(0, y));
+        }
         HomeModel shown = model;
         Context app = getApplicationContext();
         if (shown != null) new Thread(() -> ColonyWidget.updateAll(app, shown), "rd-widget-bg").start();
         if (heroBitmap != null) return;   // a colony picture is showing instead
         ((ImageView) findViewById(R.id.pd_hero)).setImageResource(
                 PAGE_HOME.equals(page) ? HomeBackground.art(this) : HomeBackground.frosted(this));
+    }
+
+    private static android.widget.ScrollView findScroll(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView s = findScroll(g.getChildAt(i));
+                if (s != null) return s;
+            }
+        }
+        return null;
     }
 
     GameInstance instance() {

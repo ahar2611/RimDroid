@@ -27,9 +27,10 @@ final class PdUi {
     static final int TEXT = 0xFFF4F1EA;
     static final int MUTED = 0xA8F4F1EA;
     static final int FAINT = 0x73F4F1EA;
-    static final int AMBER = 0xFFEDB24C;
-    static final int AMBER_TEXT = 0xFFF2C46A;
-    static final int ON_AMBER = 0xFF1D1406;
+    // The accent: set by the picked Home background (HomeBackground.applyAccent), amber until then.
+    static int AMBER = 0xFFEDB24C;
+    static int AMBER_TEXT = 0xFFF2C46A;
+    static int ON_AMBER = 0xFF1D1406;
     /** Text on the primary (cream) button. */
     static final int ON_PRIMARY = 0xFF15120E;
     static final int OK = 0xFF8FD28A;

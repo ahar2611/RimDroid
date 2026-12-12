@@ -135,9 +135,9 @@ final class SettingsPage {
             pic.setImageResource(HomeBackground.thumb(i));
             pic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             f.addView(pic, new FrameLayout.LayoutParams(-1, -1));
-            TextView check = PdUi.text(c, "✓", 9.5f, 800, PdUi.ON_PRIMARY);
+            TextView check = PdUi.text(c, "✓", 9.5f, 800, PdUi.ON_AMBER);
             check.setGravity(android.view.Gravity.CENTER);
-            check.setBackground(PdUi.rounded(0xFFF3EFE6, 0, c, 8));
+            check.setBackground(PdUi.rounded(PdUi.AMBER, 0, c, 8));
             check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             check.setTag("check");
             FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(PdUi.dp(c, 16), PdUi.dp(c, 16),
@@ -181,8 +181,8 @@ final class SettingsPage {
         String cur = HomeBackground.current(c);
         for (FrameLayout f : frames) {
             boolean on = cur.equals(f.getTag());
-            f.setForeground(PdUi.rounded(0, on ? 0xFFF3EFE6 : PdUi.GLASS_STROKE, c, 12));
-            if (on) ((android.graphics.drawable.GradientDrawable) f.getForeground()).setStroke(PdUi.dp(c, 2), 0xFFF3EFE6);
+            f.setForeground(PdUi.rounded(0, on ? PdUi.AMBER : PdUi.GLASS_STROKE, c, 12));
+            if (on) ((android.graphics.drawable.GradientDrawable) f.getForeground()).setStroke(PdUi.dp(c, 2), PdUi.AMBER);
             f.setAlpha(on ? 1f : 0.82f);
             View check = f.findViewWithTag("check");
             if (check != null) check.setVisibility(on ? View.VISIBLE : View.GONE);

@@ -53,6 +53,9 @@ final class UpdatePill {
         }
         pill.setVisibility(show ? View.VISIBLE : View.GONE);
         if (pillText != null) pillText.setText(pillLabel());
+        // The dot takes the picked world's accent.
+        if (pill instanceof android.view.ViewGroup && ((android.view.ViewGroup) pill).getChildCount() > 0)
+            ((android.view.ViewGroup) pill).getChildAt(0).setBackgroundTintList(android.content.res.ColorStateList.valueOf(PdUi.AMBER));
     }
 
     private CharSequence pillLabel() {

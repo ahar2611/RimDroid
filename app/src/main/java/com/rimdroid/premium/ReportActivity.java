@@ -70,6 +70,7 @@ public class ReportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle saved) {
         super.onCreate(saved);
+        HomeBackground.applyAccent(this);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         String name = getIntent().getStringExtra(EXTRA_INSTANCE);
         gi = name != null ? new GameInstance(name) : null;

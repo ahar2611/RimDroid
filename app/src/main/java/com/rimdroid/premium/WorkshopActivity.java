@@ -88,6 +88,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
     @Override
     protected void onCreate(@Nullable Bundle saved) {
         super.onCreate(saved);
+        HomeBackground.applyAccent(this);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         boolean port = PdUi.portrait(this);
 

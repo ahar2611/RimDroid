@@ -41,7 +41,7 @@ import java.util.List;
 final class Sheet {
 
     // Header icon tints, by what the sheet is about.
-    static final int TINT_AMBER = PdUi.AMBER, TINT_WARN = PdUi.WARN, TINT_OK = PdUi.OK, TINT_INFO = PdUi.INFO;
+    static final int TINT_AMBER = 0x00ACCE57 /* the theme's accent, read when shown */, TINT_WARN = PdUi.WARN, TINT_OK = PdUi.OK, TINT_INFO = PdUi.INFO;
 
     private static final int GROUP_FILL = 0x0DFFFFFF, GROUP_EDGE = 0x17FFFFFF, ROW_DIVIDER = 0x12FFFFFF,
             PICKED = 0x14F3EFE6, CREAM = 0xFFF3EFE6, RING = 0x59F4F1EA, MESSAGE = 0xADF4F1EA,
@@ -162,7 +162,7 @@ final class Sheet {
         // under the title.
         boolean longMessage = message != null && (message.length() > 220 || lines(message) > 4);
         int icon = headIcon != 0 ? headIcon : confirmDanger ? R.drawable.ic_pd_s_alert : 0;
-        int tint = headIcon != 0 ? headTint : TINT_WARN;
+        int tint = headIcon != 0 ? (headTint == TINT_AMBER ? PdUi.AMBER : headTint) : TINT_WARN;
         if (title != null || (message != null && !longMessage)) {
             LinearLayout head = new LinearLayout(a);
             head.setOrientation(LinearLayout.HORIZONTAL);
