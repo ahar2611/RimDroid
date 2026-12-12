@@ -179,6 +179,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (brand != null && icon != 0) brand.setImageResource(icon);
         launching = false;
         if (morph != null) { morph.undo(); morph = null; }
+        liftBlack();
         if (updates != null) updates.onResume();
         immersive();
         new Thread(() -> {
@@ -718,14 +719,44 @@ public class PremiumActivity extends AppCompatActivity {
             long wait = Math.max(0, 560 - (android.os.SystemClock.uptimeMillis() - tapped));
             ui.postDelayed(() -> {
                 if (isFinishing()) return;
-                CrashWatch.started(gi);
-                startActivity(game);
-                // Seamless: no animation; the game screen opens on the same picture, and its turn to
-                // landscape cross-fades (ClrActivity's rotation animation).
-                if (seamless) overridePendingTransition(0, 0);
-                else overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                // Home dips smoothly to black, then the game opens on black: the turn to landscape
+                // happens unseen, and the game's cover comes up out of the black (StartCover).
+                dipToBlack(() -> {
+                    if (isFinishing()) return;
+                    CrashWatch.started(gi);
+                    startActivity(game);
+                    overridePendingTransition(0, 0);
+                });
             }, wait);
         }, "rd-play").start();
+    }
+
+    private View blackout;
+
+    /** Fades the whole screen to black over 260 ms, then runs {@code then}. */
+    private void dipToBlack(Runnable then) {
+        android.widget.FrameLayout top = (android.widget.FrameLayout) getWindow().getDecorView();
+        if (blackout == null) {
+            blackout = new View(this);
+            blackout.setBackgroundColor(0xFF000000);
+            blackout.setClickable(true);   // nothing on Home can be tapped mid-fade
+            top.addView(blackout, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        }
+        blackout.animate().cancel();
+        blackout.setVisibility(View.VISIBLE);
+        blackout.setAlpha(0f);
+        blackout.animate().alpha(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                .withEndAction(then).start();
+    }
+
+    /** Back from the game: the black lifts off Home. */
+    private void liftBlack() {
+        View b = blackout;
+        if (b == null || b.getVisibility() != View.VISIBLE) return;
+        b.animate().cancel();
+        b.animate().alpha(0f).setStartDelay(60).setDuration(240)
+                .withEndAction(() -> b.setVisibility(View.GONE)).start();
     }
 
     @android.annotation.TargetApi(31)

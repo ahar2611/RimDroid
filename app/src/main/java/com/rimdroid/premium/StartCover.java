@@ -54,6 +54,10 @@ public final class StartCover implements Choreographer.FrameCallback {
     private final Activity a;
     private final Source src;
     private final FrameLayout cover;
+    /** Black over the cover while the screen turns to landscape; lifts once it has turned. */
+    private final View veil;
+    private int landFrames;
+    private boolean veilLifting;
     private final TextView stepText;
     private final View[] dots = new View[4];
     private final Line line = new Line();
@@ -153,6 +157,12 @@ public final class StartCover implements Choreographer.FrameCallback {
         cover.addView(row, rl);
         GlassLook.scene(cover, pic, shade);
 
+        // Home dipped to black before the game opened; the cover comes up out of that black once
+        // the screen has turned, so the turn itself is never seen.
+        veil = new View(a);
+        veil.setBackgroundColor(0xFF000000);
+        cover.addView(veil, new FrameLayout.LayoutParams(-1, -1));
+
         root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         shownMs = SystemClock.uptimeMillis();
         shown = target = Math.max(0f, Math.min(0.08f, in.getFloatExtra(EXTRA_PROGRESS, 0f)));
@@ -185,12 +195,25 @@ public final class StartCover implements Choreographer.FrameCallback {
         float dt = lastFrameNs == 0 ? 0.016f : Math.min(0.1f, (frameTimeNanos - lastFrameNs) / 1e9f);
         lastFrameNs = frameTimeNanos;
         long now = SystemClock.uptimeMillis();
+        liftVeil(now);
         if (!leaving) tick(now);
         // The bar eases toward where the start is, never backwards.
         float k = leaving ? 14f : 3f;
         shown += (Math.max(target, shown) - shown) * (1f - (float) Math.exp(-k * dt));
         line.set(shown);
         Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    /** Two frames drawn wide (the turn is done), or 1.5 s at most: the black fades off the cover. */
+    private void liftVeil(long now) {
+        if (veilLifting) return;
+        boolean wide = cover.getWidth() > cover.getHeight() && cover.getHeight() > 0;
+        landFrames = wide ? landFrames + 1 : 0;
+        if (landFrames < 3 && now - shownMs < 1500) return;
+        veilLifting = true;
+        veil.animate().alpha(0f).setStartDelay(40).setDuration(360)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
+                .withEndAction(() -> veil.setVisibility(View.GONE)).start();
     }
 
     private void tick(long now) {
