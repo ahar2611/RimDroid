@@ -302,10 +302,7 @@ public class PremiumActivity extends AppCompatActivity {
     void openWorkshop(String url) {
         GameInstance gi = instance();
         if (gi == null) return;
-        Intent i = new Intent(this, WorkshopActivity.class)
-                .putExtra(WorkshopActivity.EXTRA_INSTANCE, gi.getName());
-        if (url != null) i.putExtra(WorkshopActivity.EXTRA_URL, url);
-        startActivity(i);
+        WorkshopBrowser.open(this, gi, url);
     }
 
     /** "Share instead" on the report form: the old share sheet. */

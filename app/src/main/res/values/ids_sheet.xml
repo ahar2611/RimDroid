@@ -2,4 +2,5 @@
 <resources>
     <item name="pd_sheet_blur" type="id" />
     <item name="pd_sheet_blur_radius" type="id" />
+    <item name="pd_ws_image_url" type="id" />
 </resources>

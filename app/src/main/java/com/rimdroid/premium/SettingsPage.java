@@ -28,6 +28,13 @@ final class SettingsPage {
     private static final String KEY_READY_NOTICES = "pd_ready_notices";
 
     /** "Ready to play" when a download finishes in the background (L9). On by default. */
+    private static final String KEY_NATIVE_WORKSHOP = "pd_native_workshop";
+
+    /** The Workshop drawn by the app (on) or Steam's own page (off). */
+    static boolean nativeWorkshop() {
+        return LauncherPreferences.requireSingleton().getSharedPrefs().getBoolean(KEY_NATIVE_WORKSHOP, true);
+    }
+
     static boolean readyNotices() {
         return LauncherPreferences.requireSingleton().getSharedPrefs().getBoolean(KEY_READY_NOTICES, true);
     }
@@ -406,6 +413,13 @@ final class SettingsPage {
             scr.setOnClickListener(v -> sc.toggle());
             PdUi.addRow(g, scr);
         }
+        MaterialSwitch nw = PdUi.toggle(c, nativeWorkshop());
+        nw.setOnCheckedChangeListener((b, on) -> LauncherPreferences.requireSingleton().getSharedPrefs()
+                .edit().putBoolean(KEY_NATIVE_WORKSHOP, on).apply());
+        LinearLayout nwr = PdUi.row(c, c.getString(R.string.pd_set_native_workshop),
+                c.getString(R.string.pd_set_native_workshop_meta), nw);
+        nwr.setOnClickListener(v -> nw.toggle());
+        PdUi.addRow(g, nwr);
         MaterialSwitch rd = PdUi.toggle(c, readyNotices());
         rd.setOnCheckedChangeListener((b, on) -> LauncherPreferences.requireSingleton().getSharedPrefs()
                 .edit().putBoolean(KEY_READY_NOTICES, on).apply());

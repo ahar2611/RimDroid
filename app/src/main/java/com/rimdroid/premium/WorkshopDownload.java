@@ -83,6 +83,30 @@ final class WorkshopDownload {
         if (dl != null) dl.cancel();
     }
 
+    /** Mods asked for while a download runs: they go next, into {@link #pendingGame}. */
+    private final Map<Long, String> pending = new LinkedHashMap<>();
+    private GameInstance pendingGame;
+    /** The ids the running download is getting. */
+    private final Set<Long> inFlight = new HashSet<>();
+
+    /** Downloads {@code wanted} now, or right after the one running. */
+    synchronized boolean add(Context ctx, GameInstance gi, Map<Long, String> wanted) {
+        if (!running) return start(ctx, gi, wanted);
+        for (Map.Entry<Long, String> e : wanted.entrySet()) {
+            if (inFlight.contains(e.getKey()) || pending.containsKey(e.getKey())) continue;
+            pending.put(e.getKey(), e.getValue());
+            total++;
+        }
+        pendingGame = gi;
+        changed();
+        return true;
+    }
+
+    /** Whether this mod is downloading or waiting its turn. */
+    synchronized boolean busyWith(long id) {
+        return running && (inFlight.contains(id) || pending.containsKey(id));
+    }
+
     /** Starts downloading {@code wanted} (Workshop id to title) into {@code gi}; false if one is running. */
     synchronized boolean start(Context ctx, GameInstance gi, Map<Long, String> wanted) {
         if (running || wanted.isEmpty()) return false;
@@ -93,8 +117,9 @@ final class WorkshopDownload {
         total = wanted.size();
         percent = 0;
         current = null;
-        result = null;
         Map<Long, String> titles = new LinkedHashMap<>(wanted);
+        inFlight.clear();
+        inFlight.addAll(titles.keySet());
         File out = new File(app.getCacheDir(), "workshop_zips");
         if (!out.isDirectory() && !out.mkdirs()) Log.w(TAG, "cannot create " + out);
         Map<Long, File> zips = new LinkedHashMap<>();
@@ -156,9 +181,26 @@ final class WorkshopDownload {
             } finally {
                 installing = false;
                 active = null;
+                Map<Long, String> next;
+                GameInstance nextGame;
                 synchronized (WorkshopDownload.this) {
+                    if (result != null) {   // an earlier batch nobody has seen yet: one summary
+                        r.added.addAll(0, result.added);
+                        r.updated.addAll(0, result.updated);
+                        r.failed.addAll(0, result.failed);
+                        r.notSwitchedOn |= result.notSwitchedOn;
+                    }
                     result = r;
                     running = false;
+                    inFlight.clear();
+                    next = r.cancelled ? new LinkedHashMap<>() : new LinkedHashMap<>(pending);
+                    nextGame = pendingGame;
+                    pending.clear();
+                    pendingGame = null;
+                }
+                if (!next.isEmpty() && nextGame != null) {
+                    main.post(() -> start(app, nextGame, next));
+                    return;
                 }
                 com.rimdroid.DownloadKeepAliveService.stop(app);
                 int got = r.added.size() + r.updated.size();
