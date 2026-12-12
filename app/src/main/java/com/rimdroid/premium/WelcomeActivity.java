@@ -246,9 +246,9 @@ public class WelcomeActivity extends AppCompatActivity implements PremiumSetup.V
         }
         if (mode == Mode.FORM && s.phase() != PremiumSetup.Phase.FAILED) { hideKeyboard(); show(Mode.WELCOME); return; }
         new Sheet(this, getString(R.string.pd_w_other))
-                .item(getString(R.string.pd_menu_gog), () -> openClassicScreen("gog"))
-                .item(getString(R.string.pd_menu_import), () -> openClassicScreen("new_instance"))
-                .item(getString(R.string.pd_menu_classic), () -> openClassicScreen(null))
+                .item(R.drawable.ic_pd_s_link, getString(R.string.pd_menu_gog), () -> openClassicScreen("gog"))
+                .item(R.drawable.ic_pd_s_download, getString(R.string.pd_menu_import), () -> openClassicScreen("new_instance"))
+                .item(R.drawable.ic_pd_s_doc, getString(R.string.pd_menu_classic), () -> openClassicScreen(null))
                 .show();
     }
 

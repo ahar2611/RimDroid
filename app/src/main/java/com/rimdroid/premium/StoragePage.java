@@ -230,6 +230,7 @@ final class StoragePage {
         if (tex > 0) rows.add(new String[]{c.getString(R.string.pd_st_cache_textures), size(tex)});
         if (other > 0) rows.add(new String[]{c.getString(R.string.pd_st_cache_app), size(other)});
         new Sheet(host, c.getString(R.string.pd_st_cache_q, size(result.cacheBytes)))
+                .icon(R.drawable.ic_pd_s_sparkle, Sheet.TINT_AMBER)
                 .message(c.getString(R.string.pd_st_cache_q_meta))
                 .content(list(rows))
                 .confirm(c.getString(R.string.pd_st_clear), true, () -> {
@@ -257,6 +258,7 @@ final class StoragePage {
         }
         int n = files.size();
         new Sheet(host, c.getResources().getQuantityString(R.plurals.pd_st_backups_q, n, n))
+                .icon(R.drawable.ic_pd_s_archive, Sheet.TINT_WARN)
                 .message(c.getResources().getQuantityString(R.plurals.pd_st_backups_q_meta,
                         StorageScan.KEEP_PER_SAVE, StorageScan.KEEP_PER_SAVE))
                 .content(list(rows))

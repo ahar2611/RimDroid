@@ -565,42 +565,74 @@ public class PremiumActivity extends AppCompatActivity {
     private void showMore(View anchor) {
         Sheet sheet = new Sheet(this, null);
         // The classic launcher is a developer tool now; everyone else gets the rebuilt screens.
-        if (SettingsPage.devMode()) sheet.item(getString(R.string.pd_menu_classic), () -> openClassic(null));
-        sheet.item(getString(R.string.pd_menu_add_game), () -> openClassic("download"));
+        if (SettingsPage.devMode()) sheet.item(R.drawable.ic_pd_s_doc, getString(R.string.pd_menu_classic), () -> openClassic(null));
+        sheet.item(R.drawable.ic_pd_s_download, getString(R.string.pd_menu_add_game), () -> openClassic("download"));
         sheet.show();
     }
 
-    private TextView note;
+    private Glass note;
+    private ImageView noteIcon;
+    private TextView noteText;
     private final Runnable hideNote = () -> {
-        if (note != null) note.animate().alpha(0f).setDuration(200).start();
+        if (note == null) return;
+        boolean port = PdUi.portrait(this);
+        note.animate().alpha(0f).translationY(port ? dp(8) : -dp(8)).setDuration(200).start();
     };
 
-    /** A short line at the top of the screen, in the app's own style (not a system toast). */
+    /** A short notice in the app's own style (not a system toast), marked as information. */
     void say(CharSequence text) { say(text, -1); }
 
-    /** A short notice, with the haptic that says how it went (Haptics.SUCCESS, ERROR, WARNING). */
+    /**
+     * A short notice: a glass pill with a small icon that says how it went, and the haptic to
+     * match (Haptics.SUCCESS: a tick, ERROR: a warning sign, WARNING: amber, anything else: info).
+     */
     void say(CharSequence text, int haptic) {
         if (haptic >= 0) Haptics.play(this, haptic);
+        boolean port = PdUi.portrait(this);
         if (note == null) {
-            note = PdUi.text(this, "", 14, 500, PdUi.TEXT);
-            note.setGravity(Gravity.CENTER);
-            note.setPadding(dp(18), dp(10), dp(18), dp(10));
-            note.setBackground(PdUi.rounded(PdUi.SHEET, 0x24FFFFFF, this, 100));
+            note = new Glass(this, 24);
+            note.setOrientation(LinearLayout.HORIZONTAL);
+            note.setGravity(Gravity.CENTER_VERTICAL);
+            note.setMinimumHeight(dp(48));
+            note.setPadding(dp(8), dp(8), dp(16), dp(8));
             note.setElevation(dp(12));
-            note.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(64));
+            noteIcon = new ImageView(this);
+            noteIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            noteIcon.setPadding(PdUi.dp(this, 7.5f), PdUi.dp(this, 7.5f), PdUi.dp(this, 7.5f), PdUi.dp(this, 7.5f));
+            noteIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            note.addView(noteIcon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+            noteText = PdUi.text(this, "", 14, 600, PdUi.TEXT);
+            noteText.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(120));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.setMarginStart(dp(10));
+            note.addView(noteText, tl);
+            note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             // Portrait: low on the screen, where Android's own notes go, so it never sits on a page
             // title. Landscape: top centre, clear of the title on the left. It takes no
             // touches, so anything under it still works.
-            boolean port = PdUi.portrait(this);
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2,
                     (port ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL);
             // Portrait: above the action row (bottom bar 104 + buttons 64 + a gap), never over a button.
             if (port) lp.bottomMargin = dp(184); else lp.topMargin = dp(18);
             ((android.widget.FrameLayout) findViewById(R.id.pd_content)).addView(note, lp);
         }
-        note.setText(text);
+        int tint = haptic == Haptics.SUCCESS ? PdUi.OK : haptic == Haptics.ERROR ? PdUi.WARN
+                : haptic == Haptics.WARNING ? PdUi.AMBER : PdUi.INFO;
+        int icon = haptic == Haptics.SUCCESS ? R.drawable.ic_pd_s_check
+                : haptic == Haptics.ERROR || haptic == Haptics.WARNING ? R.drawable.ic_pd_s_alert : R.drawable.ic_pd_s_info;
+        android.graphics.drawable.GradientDrawable chip = new android.graphics.drawable.GradientDrawable();
+        chip.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        chip.setColor((0x29 << 24) | (tint & 0x00FFFFFF));
+        noteIcon.setBackground(chip);
+        noteIcon.setImageResource(icon);
+        noteIcon.setColorFilter(tint);
+        noteText.setText(text);
+        note.animate().cancel();
         note.setAlpha(0f);
-        note.animate().alpha(1f).setDuration(150).start();
+        note.setTranslationY(port ? dp(10) : -dp(10));
+        note.invalidate();
+        note.animate().alpha(1f).translationY(0).setDuration(220)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         ui.removeCallbacks(hideNote);
         ui.postDelayed(hideNote, 2600);
     }
@@ -682,7 +714,7 @@ public class PremiumActivity extends AppCompatActivity {
     private void askDeviceResults() {
         DeviceResults.markAsked();
         android.content.Context app = getApplicationContext();
-        new Sheet(this, getString(R.string.pd_dr_ask_title))
+        new Sheet(this, getString(R.string.pd_dr_ask_title)).icon(R.drawable.ic_pd_s_pulse, Sheet.TINT_INFO)
                 .message(getString(R.string.pd_dr_ask_meta))
                 .cancelLabel(getString(R.string.pd_crash_not_now))
                 .confirm(getString(R.string.pd_dr_ask_yes), false, () -> {
@@ -693,19 +725,19 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     private void showCrashSheet(CrashWatch.Crash crash, String autosave) {
-        Sheet sh = new Sheet(this, getString(R.string.pd_crash_title))
+        Sheet sh = new Sheet(this, getString(R.string.pd_crash_title)).icon(R.drawable.ic_pd_s_alert, Sheet.TINT_WARN)
                 .message(getString(crash.startsBadly ? R.string.pd_crash_meta_again : R.string.pd_crash_meta))
                 .cancelLabel(getString(R.string.pd_crash_not_now));
         Runnable restore = () -> play(autosave, false);
         Runnable noMods = () -> play(null, true);
         Runnable share = this::reportProblem;
         if (crash.startsBadly || autosave == null) {
-            if (autosave != null) sh.item(getString(R.string.pd_crash_restore), restore);
-            sh.item(getString(R.string.pd_crash_share), share);
+            if (autosave != null) sh.item(R.drawable.ic_pd_s_restore, getString(R.string.pd_crash_restore), restore);
+            sh.item(R.drawable.ic_pd_s_share, getString(R.string.pd_crash_share), share);
             sh.confirm(getString(R.string.pd_crash_no_mods), false, noMods);
         } else {
-            sh.item(getString(R.string.pd_crash_no_mods), noMods);
-            sh.item(getString(R.string.pd_crash_share), share);
+            sh.item(R.drawable.ic_pd_s_puzzle, getString(R.string.pd_crash_no_mods), noMods);
+            sh.item(R.drawable.ic_pd_s_share, getString(R.string.pd_crash_share), share);
             sh.confirm(getString(R.string.pd_crash_restore), false, restore);
         }
         sh.show();

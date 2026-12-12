@@ -254,11 +254,11 @@ final class ColoniesPage {
         if (gi == null) return;
         // The title names the save, so it's clear which card the menu is for.
         new Sheet(host, s.namedAfterColony() ? s.colony : s.colony + "  ·  " + s.fileLabel())
-                .item(c.getString(R.string.pd_c_back_up), () -> new Thread(() -> {
+                .item(R.drawable.ic_pd_s_archive, c.getString(R.string.pd_c_back_up), () -> new Thread(() -> {
                     File copy = SaveFiles.backUp(gi, s.file);
                     host.runOnUiThread(() -> toast(copy != null ? R.string.pd_c_backed_up : R.string.pd_c_failed));
                 }, "rd-backup").start())
-                .item(c.getString(R.string.pd_c_export), () -> host.exportSave(s.file))
+                .item(R.drawable.ic_pd_s_download, c.getString(R.string.pd_c_export), () -> host.exportSave(s.file))
                 .danger(c.getString(R.string.pd_c_delete), () -> confirmDelete(gi, s))
                 .show();
     }
@@ -273,6 +273,7 @@ final class ColoniesPage {
         Sheet sheet = new Sheet(host, s.day > 0
                 ? c.getString(R.string.pd_c_delete_title_day, which, s.day)
                 : c.getString(R.string.pd_c_delete_title, which));
+        sheet.icon(R.drawable.ic_pd_s_trash, Sheet.TINT_WARN);
         if (!SteamAccount.isSignedIn(c)) {
             sheet.message(c.getString(R.string.pd_c_delete_meta))
                     .confirm(c.getString(R.string.pd_c_delete), true, () -> delete(gi, s, false))
@@ -280,7 +281,7 @@ final class ColoniesPage {
             return;
         }
         sheet.message(c.getString(R.string.pd_c_delete_cloud_meta))
-                .item(c.getString(R.string.pd_c_delete_here), () -> delete(gi, s, false))
+                .item(R.drawable.ic_pd_s_trash, c.getString(R.string.pd_c_delete_here), () -> delete(gi, s, false))
                 .danger(c.getString(R.string.pd_c_delete_everywhere), () -> delete(gi, s, true))
                 .show();
     }
@@ -307,7 +308,7 @@ final class ColoniesPage {
             List<File> backups = SaveFiles.backups(gi);
             host.runOnUiThread(() -> {
                 if (backups.isEmpty()) { toast(R.string.pd_c_no_backups); return; }
-                Sheet sheet = new Sheet(host, c.getString(R.string.pd_c_backups))
+                Sheet sheet = new Sheet(host, c.getString(R.string.pd_c_backups)).icon(R.drawable.ic_pd_s_restore, Sheet.TINT_AMBER)
                         .message(c.getString(R.string.pd_c_backups_meta));
                 DateFormat df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
                 for (File b : backups) {
@@ -317,7 +318,7 @@ final class ColoniesPage {
                     String from = SaveFiles.keptFrom(b);
                     if (from != null) name = c.getString(SaveFiles.FROM_CLOUD.equals(from)
                             ? R.string.pd_c_kept_cloud : R.string.pd_c_kept_phone, name);
-                    sheet.item(name + "  ·  " + df.format(new Date(b.lastModified())), () -> new Thread(() -> {
+                    sheet.item(R.drawable.ic_pd_s_save, name + "  ·  " + df.format(new Date(b.lastModified())), () -> new Thread(() -> {
                         File back = SaveFiles.restore(gi, b);
                         host.runOnUiThread(() -> {
                             if (back == null) toast(R.string.pd_c_failed);
@@ -333,6 +334,7 @@ final class ColoniesPage {
     }
 
     private void toast(int res) {
-        host.say(c.getString(res));
+        host.say(c.getString(res), res == R.string.pd_c_failed || res == R.string.pd_c_cloud_delete_failed ? Haptics.ERROR
+                : res == R.string.pd_c_no_backups ? -1 : Haptics.SUCCESS);
     }
 }

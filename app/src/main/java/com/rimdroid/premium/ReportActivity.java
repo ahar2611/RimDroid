@@ -303,8 +303,8 @@ public class ReportActivity extends AppCompatActivity {
         switch (o.kind) {
             case SENT: {
                 Haptics.play(this, Haptics.SUCCESS);
-                Sheet sh = new Sheet(this, getString(R.string.pd_rp_sent));
-                if (o.url != null) sh.item(getString(R.string.pd_rp_open_discord), () -> {
+                Sheet sh = new Sheet(this, getString(R.string.pd_rp_sent)).icon(R.drawable.ic_pd_s_check, Sheet.TINT_OK);
+                if (o.url != null) sh.item(R.drawable.ic_pd_s_link, getString(R.string.pd_rp_open_discord), () -> {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(o.url))); } catch (Exception ignored) {}
                     finish();
                 });
@@ -313,7 +313,7 @@ public class ReportActivity extends AppCompatActivity {
             }
             case QUEUED:
                 ReportJob.schedule(getApplicationContext());
-                new Sheet(this, getString(R.string.pd_rp_queued)).message(getString(R.string.pd_rp_queued_meta))
+                new Sheet(this, getString(R.string.pd_rp_queued)).icon(R.drawable.ic_pd_s_cloudoff, Sheet.TINT_AMBER).message(getString(R.string.pd_rp_queued_meta))
                         .ok(getString(R.string.pd_rp_done), this::finish).show();
                 break;
             case REFUSED:

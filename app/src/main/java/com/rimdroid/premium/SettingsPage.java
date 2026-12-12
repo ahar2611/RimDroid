@@ -278,9 +278,10 @@ final class SettingsPage {
         LauncherPreferences prefs = LauncherPreferences.requireSingleton();
         LinearLayout[] hud = new LinearLayout[1];
         hud[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_hud), hudLabel(prefs.getHudMode()), v -> {
-            Sheet sh = new Sheet(host, c.getString(R.string.pd_set_hud));
+            Sheet sh = new Sheet(host, c.getString(R.string.pd_set_hud)).icon(R.drawable.ic_pd_s_gauge, Sheet.TINT_AMBER);
             for (int mode : new int[]{LauncherPreferences.HUD_OFF, LauncherPreferences.HUD_FPS, LauncherPreferences.HUD_FULL}) {
-                sh.option(hudLabel(mode), prefs.getHudMode() == mode, () -> {
+                sh.option(mode == LauncherPreferences.HUD_OFF ? R.drawable.ic_pd_s_off : mode == LauncherPreferences.HUD_FPS ? R.drawable.ic_pd_s_pulse : R.drawable.ic_pd_s_bars,
+                        hudLabel(mode), prefs.getHudMode() == mode, () -> {
                     prefs.setHudMode(mode);
                     PdUi.setValue(hud[0], hudLabel(mode));
                 });
@@ -365,7 +366,7 @@ final class SettingsPage {
                 return;
             }
             String name = SteamAccount.accountName(c);
-            new Sheet(host, c.getString(R.string.pd_set_sign_out_title))
+            new Sheet(host, c.getString(R.string.pd_set_sign_out_title)).icon(R.drawable.ic_pd_s_logout, Sheet.TINT_WARN)
                     .message(name == null ? null : c.getString(R.string.pd_set_sign_out_meta, name))
                     .confirm(c.getString(R.string.pd_set_sign_out), true, () -> {
                         SteamAccount.signOut(c);
@@ -426,7 +427,7 @@ final class SettingsPage {
     /** The home-screen icon's colours as a grid of the real icons; the current one is ringed. */
     private void showIconPicker(LinearLayout row) {
         String current = AppIcon.current(c);
-        Sheet sheet = new Sheet(host, c.getString(R.string.pd_set_icon));
+        Sheet sheet = new Sheet(host, c.getString(R.string.pd_set_icon)).icon(R.drawable.ic_pd_s_image, Sheet.TINT_AMBER);
         android.widget.GridLayout grid = new android.widget.GridLayout(c);
         int cols = 4;
         grid.setColumnCount(cols);
@@ -477,9 +478,9 @@ final class SettingsPage {
                 {"Keyline Icons", "Keyline-Icons-MIT.txt"},
                 {"Inter", "Inter-OFL-1.1.txt"},
         };
-        Sheet list = new Sheet(host, c.getString(R.string.pd_set_licenses));
+        Sheet list = new Sheet(host, c.getString(R.string.pd_set_licenses)).icon(R.drawable.ic_pd_s_doc, Sheet.TINT_INFO);
         for (String[] it : items) {
-            list.item(it[0], () -> new Sheet(host, it[0]).message(readLicense(it[1]))
+            list.item(R.drawable.ic_pd_s_doc, it[0], () -> new Sheet(host, it[0]).message(readLicense(it[1]))
                     .ok(c.getString(R.string.pd_done), null).show());
         }
         list.show();
@@ -526,7 +527,7 @@ final class SettingsPage {
         // A custom frame-rate cap on top of the performance preset (the old Settings row).
         LinearLayout[] fps = new LinearLayout[1];
         fps[0] = PdUi.linkRow(c, c.getString(R.string.pd_dev_fps), fpsLabel(PerfPreset.fpsOverride()), v -> {
-            Sheet sh = new Sheet(host, c.getString(R.string.pd_dev_fps));
+            Sheet sh = new Sheet(host, c.getString(R.string.pd_dev_fps)).icon(R.drawable.ic_pd_s_gauge, Sheet.TINT_AMBER);
             for (int cap : new int[]{-1, 0, 120, 90, 60, 45, 30}) {
                 sh.option(fpsLabel(cap), PerfPreset.fpsOverride() == cap, () -> {
                     PerfPreset.setFpsOverride(cap);

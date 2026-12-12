@@ -41,6 +41,12 @@
         <item name="android:textColor">@color/pd_text</item>
     </style>
 
+    <!-- Popups: the dim fades in and out; the card itself rises (Sheet). -->
+    <style name="PdSheetDim">
+        <item name="android:windowEnterAnimation">@anim/pd_fade_in</item>
+        <item name="android:windowExitAnimation">@anim/pd_fade_out</item>
+    </style>
+
     <style name="PdText">
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColor">@color/pd_text</item>

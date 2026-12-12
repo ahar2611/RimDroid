@@ -76,6 +76,7 @@ final class ModFixSheet implements WorkshopDownload.Watcher {
         }
 
         new Sheet(host, c.getString(R.string.pd_mf_title, save.colony))
+                .icon(R.drawable.ic_pd_s_puzzle, Sheet.TINT_AMBER)
                 .message(c.getString(R.string.pd_mf_meta))
                 .content(body)
                 .wide()

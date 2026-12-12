@@ -334,9 +334,9 @@ final class ModsPage {
         boolean removable = m.canDelete() && s.editable && !BundledMobileUiMod.isBundledCopy(m.folder);
         if (wid <= 0 && !removable) return;
         Sheet sheet = new Sheet(host, m.name);
-        if (wid > 0) sheet.item(c.getString(R.string.pd_m_workshop_page),
+        if (wid > 0) sheet.item(R.drawable.ic_pd_s_link, c.getString(R.string.pd_m_workshop_page),
                 () -> host.openWorkshop("https://steamcommunity.com/sharedfiles/filedetails/?id=" + wid));
-        if (removable) sheet.danger(c.getString(R.string.pd_m_remove), () -> new Sheet(host, c.getString(R.string.pd_m_remove_title, m.name))
+        if (removable) sheet.danger(c.getString(R.string.pd_m_remove), () -> new Sheet(host, c.getString(R.string.pd_m_remove_title, m.name)).icon(R.drawable.ic_pd_s_trash, Sheet.TINT_WARN)
                 .message(c.getString(R.string.pd_m_remove_meta))
                 .confirm(c.getString(R.string.pd_m_remove), true, () -> new Thread(() -> {
                     boolean ok = ModList.delete(s.dir, m);

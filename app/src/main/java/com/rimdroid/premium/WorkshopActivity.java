@@ -501,7 +501,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         GameInstance gi = name == null ? null : com.rimdroid.game.GameInstanceManager.requireSingleton().getByName(name);
         if (gi == null) return;
         if (InstanceShortcuts.isGameRunning(this)) {
-            new Sheet(this, getString(R.string.pd_ws_game_running)).message(getString(R.string.pd_ws_game_running_meta))
+            new Sheet(this, getString(R.string.pd_ws_game_running)).icon(R.drawable.ic_pd_s_alert, Sheet.TINT_AMBER).message(getString(R.string.pd_ws_game_running_meta))
                     .ok(getString(android.R.string.ok), null).show();
             return;
         }
@@ -509,6 +509,7 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
         for (int i = 0; i < titles.size() && i < 12; i++) list.append(i > 0 ? "\n" : "").append(titles.get(i));
         if (titles.size() > 12) list.append('\n').append(getString(R.string.pd_ws_and_more, titles.size() - 12));
         new Sheet(this, getResources().getQuantityString(R.plurals.pd_ws_confirm, titles.size(), titles.size()))
+                .icon(R.drawable.ic_pd_s_download, Sheet.TINT_AMBER)
                 .message(list)
                 .confirm(getString(R.string.pd_ws_download), false, () -> startDownload(gi))
                 .show();
@@ -565,13 +566,15 @@ public class WorkshopActivity extends AppCompatActivity implements WorkshopDownl
             msg.append(getString(R.string.pd_ws_failed, String.join(", ", r.failed)));
         }
         Sheet s = new Sheet(this, head);
+        if (!got.isEmpty()) s.icon(R.drawable.ic_pd_s_check, Sheet.TINT_OK);
+        else if (!r.cancelled) s.icon(R.drawable.ic_pd_s_alert, Sheet.TINT_WARN);
         if (msg.length() > 0) s.message(msg);
         if (!got.isEmpty()) {
-            s.item(getString(R.string.pd_ws_go_mods), () -> {
+            s.cancelLabel(getString(R.string.pd_ws_keep_browsing));
+            s.confirm(getString(R.string.pd_ws_go_mods), false, () -> {
                 PremiumActivity.openPageOnReturn(PremiumActivity.PAGE_MODS);
                 finish();
             });
-            s.item(getString(R.string.pd_ws_keep_browsing), () -> { });
         } else {
             s.ok(getString(android.R.string.ok), null);
         }
