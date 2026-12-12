@@ -53,7 +53,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static final int MOD_FLAG_AUTOSAVE     = 1 << 3;
     private static final int MOD_FLAG_IN_GAME      = 1 << 4;
     private static final int MOD_FLAG_HAPTICS      = 1 << 5;
-    // 1 << 6 is taken by pause-on-leave (PR 3).
+    /** The mod pauses the game when the app is left (its "resume paused" setting); it needs the leave signal too. */
+    private static final int MOD_FLAG_PAUSE_ON_LEAVE = 1 << 6;
     /** The Mobile UI mod sets this while one of the game's text fields has the cursor. */
     private static final int MOD_FLAG_TEXT_FIELD   = 1 << 7;
     /** Bridge v2 (L1): the mod now draws the start cover itself, so the app's cover can go. */
@@ -1078,7 +1079,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     @Override protected void onPause() {
         resumed = false;
         int flags = safeModFlags();
-        if (waylithCreated && (flags & MOD_FLAG_AUTOSAVE) != 0 && (flags & MOD_FLAG_IN_GAME) != 0) {
+        // The leave signal: the mod saves (background autosave) and/or pauses (resume paused); it skips what is off.
+        if (waylithCreated && (flags & (MOD_FLAG_AUTOSAVE | MOD_FLAG_PAUSE_ON_LEAVE)) != 0 && (flags & MOD_FLAG_IN_GAME) != 0) {
             // A pop-up or split-screen window that lost focus runs no frames, so the save would wait
             // out its time and only happen on return. Let it run for the save, then unfocus again.
             boolean unfocused = !hasWindowFocus();
