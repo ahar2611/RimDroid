@@ -430,7 +430,15 @@ final class SettingsPage {
         icon[0] = PdUi.linkRow(c, c.getString(R.string.pd_set_icon), AppIcon.label(AppIcon.current(c)),
                 v -> showIconPicker(icon[0]));
         PdUi.addRow(g, icon[0]);
-        String version = BuildConfig.VERSION_NAME.replace("-mobile", "");
+        MaterialSwitch upd = PdUi.toggle(c, AppUpdate.switchedOn());
+        upd.setOnCheckedChangeListener((b, on) -> AppUpdate.setSwitchedOn(on));
+        LinearLayout ur = PdUi.row(c, c.getString(R.string.pd_set_updates), c.getString(R.string.pd_set_updates_meta), upd);
+        ur.setOnClickListener(v -> upd.toggle());
+        PdUi.addRow(g, ur);
+        String number = BuildConfig.VERSION_NAME.replace("-mobile", "");
+        AppUpdate.Release newer = AppUpdate.switchedOn() ? AppUpdate.known() : null;
+        String version = newer != null ? c.getString(R.string.pd_set_version_new, number, newer.version())
+                : AppUpdate.switchedOn() && AppUpdate.upToDate() ? c.getString(R.string.pd_set_version_current, number) : number;
         LinearLayout ver = PdUi.valueRow(c, c.getString(R.string.pd_set_version), version);
         ver.setBackground(PdUi.pressable(c, new android.graphics.drawable.ColorDrawable(0), 0));
         ver.setClickable(true);

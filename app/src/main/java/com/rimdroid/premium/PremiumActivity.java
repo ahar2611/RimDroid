@@ -64,6 +64,7 @@ public class PremiumActivity extends AppCompatActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HomeModel model;
     private WhatsNewCard whatsNew;
+    private UpdatePill updates;
     private Bitmap heroBitmap;
     private boolean launching;
     private String page = PAGE_HOME;
@@ -108,6 +109,8 @@ public class PremiumActivity extends AppCompatActivity {
         ((ImageView) findViewById(R.id.pd_hero)).setImageResource(HomeBackground.art(this));
         whatsNew = new WhatsNewCard(this);
         if (savedInstanceState == null) whatsNew.checkInBackground();
+        updates = new UpdatePill(this);
+        updates.checkIfDue();   // at most every 6 hours
 
         bindPage(R.id.pd_nav_home, PAGE_HOME);
         bindPage(R.id.pd_nav_colonies, PAGE_COLONIES);
@@ -157,6 +160,12 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onDestroy() {
+        if (updates != null) updates.onDestroy();
+        super.onDestroy();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString(STATE_PAGE, page);
@@ -170,6 +179,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (brand != null && icon != 0) brand.setImageResource(icon);
         launching = false;
         if (morph != null) { morph.undo(); morph = null; }
+        if (updates != null) updates.onResume();
         immersive();
         new Thread(() -> {
             HomeModel m = HomeModel.load();
@@ -235,8 +245,7 @@ public class PremiumActivity extends AppCompatActivity {
         // "…" holds Developer mode's shortcuts only; without them it would open an empty menu.
         View more = findViewById(R.id.pd_more);
         if (more != null) more.setVisibility(SettingsPage.devMode() ? View.VISIBLE : View.GONE);
-        View update = findViewById(R.id.pd_update);
-        if (update != null && !home) update.setVisibility(View.GONE);
+        if (updates != null) updates.refresh(home);
         findViewById(R.id.pd_dim).setVisibility(home ? View.GONE : View.VISIBLE);
         if (whatsNew != null) whatsNew.refresh(home);
         // Pages sit on frosted glass: the same art, blurred, under a lighter dim.

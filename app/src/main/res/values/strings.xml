@@ -605,6 +605,20 @@ In the cloud: %2$s
     <string name="pd_synced">Synced</string>
     <string name="pd_update_ready">Update ready</string>
     <string name="pd_install">Install</string>
+    <string name="pd_upd_title" translatable="false">Rimverse %1$s is ready</string>
+    <string name="pd_upd_meta" translatable="false">%1$s · your colonies and settings stay</string>
+    <string name="pd_upd_meta_plain" translatable="false">Your colonies and settings stay</string>
+    <string name="pd_upd_later" translatable="false">Later</string>
+    <string name="pd_upd_go" translatable="false">Update</string>
+    <string name="pd_upd_downloading" translatable="false">Downloading %1$d of %2$d MB</string>
+    <string name="pd_upd_downloading_plain" translatable="false">Downloading</string>
+    <string name="pd_upd_install_ready" translatable="false">Ready to install</string>
+    <string name="pd_upd_install_hint" translatable="false">Android asks you to confirm the update.</string>
+    <string name="pd_upd_failed" translatable="false">The update didn\'t finish downloading. Try again in a moment.</string>
+    <string name="pd_set_updates" translatable="false">Check for updates</string>
+    <string name="pd_set_updates_meta" translatable="false">When you open the app, at most every 6 hours</string>
+    <string name="pd_set_version_current" translatable="false">%1$s · up to date</string>
+    <string name="pd_set_version_new" translatable="false">%1$s · %2$s ready</string>
     <string name="pd_new_colony_title">Your first colony</string>
     <string name="pd_welcome_label">Welcome</string>
     <string name="pd_welcome_title">Your colony, anywhere.</string>
