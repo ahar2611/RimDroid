@@ -239,6 +239,14 @@ public class LauncherActivity extends AppCompatActivity {
         findViewById(R.id.link_reddit).setOnClickListener(v -> openLink(R.string.url_reddit_sub));
         findViewById(R.id.link_support).setOnClickListener(v -> { binding.drawerLayout.close(); showDonateDialog(); });
         findViewById(R.id.link_zomdroid).setOnClickListener(v -> { binding.drawerLayout.close(); showZomdroidDialog(); });
+        // Rimverse Mobile: upstream's own X, Reddit and Zomdroid links aren't ours to show, nor its
+        // author's projects list; the icons stay in the layout so upstream merges stay simple.
+        for (int id : new int[]{R.id.link_x, R.id.link_reddit, R.id.link_zomdroid}) {
+            View cell = findViewById(id);
+            if (cell != null && cell.getParent() instanceof View) ((View) cell.getParent()).setVisibility(View.GONE);
+        }
+        android.view.MenuItem projects = binding.bottomNav.getMenu().findItem(R.id.projects_fragment);
+        if (projects != null) projects.setVisible(false);
     }
 
     /** Cross-promo dialog for Zomdroid (sibling launcher, same author). Link is clickable. */
@@ -444,7 +452,7 @@ public class LauncherActivity extends AppCompatActivity {
     private static String[] fetchLatestTag() {
         try {
             java.net.HttpURLConnection c = (java.net.HttpURLConnection)
-                    new java.net.URL("https://api.github.com/repos/udarmolota/rimdroid/releases/latest")
+                    new java.net.URL("https://api.github.com/repos/ahar2611/RimDroid/releases/latest")
                             .openConnection();
             c.setRequestProperty("Accept", "application/vnd.github+json");
             c.setConnectTimeout(8000);
