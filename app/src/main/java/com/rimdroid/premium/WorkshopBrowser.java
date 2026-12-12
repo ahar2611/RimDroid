@@ -177,6 +177,28 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         reload();
     }
 
+    /** Turning the phone swaps between the rail-and-grid layout and the thumb layout, keeping the list and any open page. */
+    @Override public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        boolean nowPort = PdUi.portrait(this);
+        if (nowPort == port) return;
+        port = nowPort;
+        String typed = search != null ? search.getText().toString() : query.text;
+        WorkshopApi.Item open = detailItem;
+        if (detail != null) content.removeView(detail);
+        detail = null;
+        detailItem = null;
+        content.removeViewAt(0);
+        windowChip = null;
+        content.addView(port ? buildPortrait() : buildLandscape(), 0, new FrameLayout.LayoutParams(-1, -1));
+        search.setText(typed);
+        updateCount();
+        if (shown.isEmpty() && endReached && !loading) showEmpty(getString(R.string.pd_wb_empty), getString(R.string.pd_wb_empty_meta));
+        onDownloadChanged();
+        if (open != null) openDetail(open);
+        if (note != null) note.bringToFront();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         WorkshopDownload.get().setView(this);
