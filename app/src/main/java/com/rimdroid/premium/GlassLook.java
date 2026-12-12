@@ -41,8 +41,8 @@ import java.util.WeakHashMap;
  * this issue anywhere again"): the place is worked out through every transform of the glass and its
  * parents (scroll, translation, scale, rotation), never from the top-left corner alone, and each layer
  * is blurred with its own transform. A debuggable build has a check for it: with
- * {@code files/glass-check} present, every glass draws its blur as a difference against the same blur
- * laid flat behind the page, so a glass in the right place comes out black, and logs where it is
+ * {@code files/glass-check} present, every glass draws a sharp test pattern as a difference against the
+ * same pattern laid flat behind the page, so a glass in the right place comes out black, and logs where it is
  * ({@code adb logcat -s GlassCheck}); tools/glass_check.py measures the screenshots.
  */
 final class GlassLook {
@@ -262,15 +262,39 @@ final class GlassLook {
         }
 
         private View probe;
+        /** Check mode: a sharp pattern the size of the scene, so a place off by even a pixel shows. */
+        Bitmap pattern;
 
-        /** Check mode: the blur laid flat right over the layers, under the page, for the glass to match. */
+        private void makePattern() {
+            int w = container.getWidth(), h = container.getHeight();
+            if (w <= 0 || h <= 0) return;
+            if (pattern != null && pattern.getWidth() == w && pattern.getHeight() == h) return;
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.drawColor(0xFF000000);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            // Thin lines both ways, in colours that change across the screen: every place looks different.
+            p.setStrokeWidth(3);
+            for (int x = -h; x < w; x += 23) {
+                p.setColor(android.graphics.Color.HSVToColor(new float[]{(x + h) * 360f / (w + h), .8f, 1f}));
+                c.drawLine(x, 0, x + h, h, p);
+            }
+            for (int y = 0; y < h; y += 37) {
+                p.setColor(android.graphics.Color.HSVToColor(new float[]{y * 360f / h, .6f, .9f}));
+                c.drawLine(0, y, w, y, p);
+            }
+            pattern = b;
+        }
+
+        /** Check mode: the pattern laid flat right over the layers, under the page, for the glass to match. */
         private void showProbe() {
+            makePattern();
             if (probe == null) {
                 probe = new View(container.getContext()) {
                     final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
                     final Matrix pm = new Matrix();
                     @Override protected void onDraw(Canvas c) {
-                        Bitmap b = blurred;
+                        Bitmap b = pattern;
                         if (b == null) return;
                         pm.setScale(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight());
                         c.drawBitmap(b, pm, p);
@@ -421,6 +445,10 @@ final class GlassLook {
          */
         @Override public boolean onPreDraw() {
             if (host == null) return true;
+            if (check != null && check && !checked.isEmpty() && !host.isShown()) {
+                checked.setEmpty();
+                android.util.Log.i(CHECK_TAG, "gone #" + Integer.toHexString(System.identityHashCode(this)));
+            }
             Scene s = scene;
             boolean moved = !drawnOnce;
             if (!moved && s != null) {
@@ -468,7 +496,7 @@ final class GlassLook {
             boolean check = checking(host != null ? host.getContext() : null);
             if (!overBlur && placed && s.blurred != null) {
                 // The blur's pixels to the scene's frame, then into the host's frame: the exact part under it.
-                Bitmap b = s.blurred;
+                Bitmap b = check && s.pattern != null ? s.pattern : s.blurred;
                 m.setScale(s.container.getWidth() / (float) b.getWidth(), s.container.getHeight() / (float) b.getHeight());
                 if (hostToScreen.invert(sceneToHost)) {
                     m.postConcat(sceneToHost);
@@ -537,6 +565,21 @@ final class GlassLook {
             checked.set(now);
             String id = "#" + Integer.toHexString(System.identityHashCode(this));
             if (now.isEmpty()) { android.util.Log.i(CHECK_TAG, "gone " + id); return; }
+            // A list's faded edges are drawn into a layer of their own, where a difference has nothing
+            // under it: the tool leaves those bands out.
+            for (ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) {
+                View pv = (View) p;
+                if (pv.isVerticalFadingEdgeEnabled()) {
+                    Rect vis = new Rect();
+                    if (pv.getGlobalVisibleRect(vis)) {
+                        vis.offset(win[0], win[1]);
+                        int fl = pv.getVerticalFadingEdgeLength();
+                        android.util.Log.i(CHECK_TAG, "fade " + vis.left + " " + vis.top + " " + vis.right + " " + (vis.top + fl));
+                        android.util.Log.i(CHECK_TAG, "fade " + vis.left + " " + (vis.bottom - fl) + " " + vis.right + " " + vis.bottom);
+                    }
+                    break;
+                }
+            }
             String kind = !blurred ? "plain" : sameWindow(v, s) ? "same" : "window";
             android.util.Log.i(CHECK_TAG, "rect " + kind + " " + now.left + " " + now.top + " " + now.right + " "
                     + now.bottom + " r" + Math.round(radius) + " " + id + " " + v.getClass().getSimpleName());

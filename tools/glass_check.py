@@ -8,8 +8,8 @@ Restart the app, open a page, then:
     adb exec-out screencap -p > shot.png
     adb logcat -d -s GlassCheck > rects.txt
     python3 tools/glass_check.py shot.png rects.txt
-In check mode a glass draws its blur as a difference against the same blur laid flat behind the
-page, so a glass in the right place is black apart from its own text and icons. A glass in the
+In check mode a glass draws a sharp test pattern as a difference against the same pattern laid flat
+behind the page, so a glass in the right place is black apart from its own text and icons. A glass in the
 wrong place shows the background's shapes. Turn the check off with: run-as ... rm files/glass-check
 
 Exit status 0 when every glass on the screenshot passes.
@@ -19,11 +19,22 @@ import sys
 
 from PIL import Image
 
-# Share of a glass's pixels that may be lit without counting as the background showing through:
-# its own text, icons and their soft edges. A glass 6 px off scores several times this.
+# In check mode the glass and the layer behind it show the same sharp pattern of coloured lines, as a
+# difference: a glass in place is black, one even 1-2 px off shows the lines.
+# Share of a glass's pixels that may be lit without counting as off: its own text, icons, edges.
 LIMIT = 0.06
-# A pixel counts as background showing through at this brightness or above, below text-bright.
-LOW, HIGH = 14, 200
+# A pixel counts as pattern showing through at this brightness or above, below text-bright.
+LOW, HIGH = 40, 200
+
+
+def fades(log_text):
+    """Bands where a scrolling list fades its edges (drawn in a layer of their own: not checkable)."""
+    out = set()
+    for line in log_text.splitlines():
+        m = re.search(r"fade (-?\d+) (-?\d+) (-?\d+) (-?\d+)", line)
+        if m:
+            out.add(tuple(int(v) for v in m.groups()))
+    return out
 
 
 def rects(log_text, w, h):
@@ -69,14 +80,22 @@ def main():
         print(__doc__)
         return 2
     img = Image.open(sys.argv[1]).convert("RGB")
-    with open(sys.argv[2], encoding="utf-8", errors="replace") as f:
-        found = rects(f.read(), img.width, img.height)
+    raw = open(sys.argv[2], "rb").read()
+    # PowerShell's ">" writes UTF-16.
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8", "replace")
+    found = rects(text, img.width, img.height)
+    bands = fades(text)
     cover = [[0] * img.width for _ in range(img.height)]
     for _, _, (l, t, r, b), _ in found:
         for y in range(t, b):
             row = cover[y]
             for x in range(l, r):
                 row[x] += 1
+    for l, t, r, b in bands:
+        for y in range(max(0, t), min(img.height, b)):
+            row = cover[y]
+            for x in range(max(0, l), min(img.width, r)):
+                row[x] += 100
     bad = checked = 0
     for kind, cls, box, rad in sorted(found, key=lambda x: (x[2][1], x[2][0])):
         if kind != "same":
