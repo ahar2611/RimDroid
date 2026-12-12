@@ -732,7 +732,7 @@ public class PremiumActivity extends AppCompatActivity {
     private void splashToHome(android.window.SplashScreenView sv) {
         View iconView = sv.getIconView();
         View brand = findViewById(R.id.pd_brand_icon);
-        android.view.animation.Interpolator ease = new android.view.animation.DecelerateInterpolator(1.8f);
+        android.view.animation.Interpolator ease = new android.view.animation.DecelerateInterpolator(1.4f);
         if (iconView != null && brand != null && brand.isShown() && brand.getWidth() > 0 && iconView.getWidth() > 0) {
             int[] from = new int[2], to = new int[2];
             iconView.getLocationOnScreen(from);
@@ -744,9 +744,12 @@ public class PremiumActivity extends AppCompatActivity {
             float dx = (to[0] + brand.getWidth() / 2f) - (from[0] + iconView.getWidth() / 2f);
             float dy = (to[1] + brand.getHeight() / 2f) - (from[1] + iconView.getHeight() / 2f);
             iconView.animate().translationX(dx).translationY(dy).scaleX(scale).scaleY(scale)
-                    .setDuration(420).setInterpolator(ease).start();
+                    .setDuration(340).setInterpolator(ease).start();
         }
-        sv.animate().alpha(0f).setStartDelay(80).setDuration(380).setInterpolator(ease)
+        // The icon lands on the brand mark while still clearly visible, then fades on top of it: no
+        // half-faded copy trailing beside the mark (seen frame by frame on Dec 12).
+        sv.animate().alpha(0f).setStartDelay(140).setDuration(320)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.2f))
                 .withEndAction(sv::remove).start();
     }
 
