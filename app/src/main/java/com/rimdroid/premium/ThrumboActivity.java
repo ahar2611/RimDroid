@@ -300,7 +300,9 @@ public class ThrumboActivity extends AppCompatActivity {
     }
 
     private static void setFill(View fill, float f) {
-        f = Math.max(0.02f, Math.min(1f, f));
+        f = Math.max(0f, Math.min(1f, f));
+        fill.setVisibility(f > 0.001f ? View.VISIBLE : View.INVISIBLE);
+        f = Math.max(0.02f, f);
         ((LinearLayout.LayoutParams) fill.getLayoutParams()).weight = f;
         View rest = ((ViewGroup) fill.getParent()).getChildAt(1);
         ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = 1f - f;
@@ -368,6 +370,12 @@ public class ThrumboActivity extends AppCompatActivity {
                 row.addView(up, new LinearLayout.LayoutParams(-2, PdUi.dp(this, 36)));
             }
             newsList.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+        if (newsList.getChildCount() == 0) {
+            TextView quiet = PdUi.text(this, "No news today. All quiet on the rim.", 12.5f, 400, PdUi.MUTED);
+            quiet.setMinHeight(PdUi.dp(this, 40));
+            quiet.setGravity(Gravity.CENTER_VERTICAL);
+            newsList.addView(quiet, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
@@ -523,14 +531,14 @@ public class ThrumboActivity extends AppCompatActivity {
             hill.addOval(hx - rx, hy, hx + rx, hy + 2 * ry, Path.Direction.CW);
             hill.addRect(hx - rx, hy + ry, hx + rx, Math.max(h, hy + ry) + 1, Path.Direction.CW);
             hill.setFillType(Path.FillType.WINDING);
-            p.setShader(new LinearGradient(0, hy, 0, Math.max(h, hy + ry), new int[]{0xFF4A3420, 0xFF2C1F12, 0xFF1A120A},
+            p.setShader(new LinearGradient(0, hy, 0, Math.max(h, hy + ry), new int[]{0xFF6B4A26, 0xFF3E2A16, 0xFF1C130A},
                     new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
             c.drawPath(hill, p);
             p.setShader(null);
             // The light catches the crest.
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2 * dp);
-            p.setColor(0xCC7A5530);
+            p.setColor(0xCCB07A3C);
             c.drawArc(hx - rx, hy, hx + rx, hy + 2 * ry, 200, 140, false, p);
             // Grass tufts along the top.
             p.setColor(0xFF4C6338);
@@ -598,10 +606,10 @@ public class ThrumboActivity extends AppCompatActivity {
         float feetY() { return img.bottom; }
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            float ih = Math.min(h * (port ? 0.62f : 0.66f), 250 * dp);
+            float ih = Math.min(h * (port ? 0.6f : 0.58f), 250 * dp);
             float iw = ih * IW / IH;
             float cx = w * (port ? 0.42f : 0.46f);
-            float feet = h - (port ? 34 : 26) * dp;
+            float feet = h - (port ? 46 : 62) * dp;
             img.set(cx - iw / 2, feet - ih, cx + iw / 2, feet);
             float bw = 62 * dp, bh = 50 * dp;
             bush.set(img.right + 18 * dp, feet - bh + 6 * dp, img.right + 18 * dp + bw, feet + 6 * dp);

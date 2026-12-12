@@ -160,8 +160,8 @@ final class ThrumboIcon extends View {
             c.restore();
         }
         if (nap) {
-            drawZ(c, w, h, dp, t, 0f, 9f);
-            drawZ(c, w, h, dp, t, 1.3f, 7f);
+            drawZ(c, w, h, dp, t, 0f, 12f);
+            drawZ(c, w, h, dp, t, 1.3f, 9f);
         }
         if (moving) postInvalidateDelayed(33);
     }
@@ -177,7 +177,7 @@ final class ThrumboIcon extends View {
         float alpha = p < 0.3f ? p / 0.3f : 1f - (p - 0.3f) / 0.7f;
         z.setTextSize(sizeDp * dp);
         z.setAlpha(Math.round(255 * Math.max(0, alpha)));
-        c.drawText("z", w * 0.76f + p * 3 * dp + (delay > 0 ? 5 * dp : 0), h * 0.30f - p * 5 * dp - (delay > 0 ? 5 * dp : 0), z);
+        c.drawText("z", w * 0.72f + p * 3 * dp + (delay > 0 ? 5 * dp : 0), h * 0.36f - p * 6 * dp - (delay > 0 ? 5 * dp : 0), z);
     }
 
     /** 0 → 1 → 0 over a period, eased. */
