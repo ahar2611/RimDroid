@@ -460,7 +460,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             if (renderSize != null) { renderW = renderSize[0]; renderH = renderSize[1]; }
         }
         if (renderSize != null) surface.getHolder().setFixedSize(renderSize[0], renderSize[1]);
-        surface.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateInputGeometry());
+        surface.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            updateInputGeometry();
+            pushSafeInsetsToNative();   // the view's size settles after the keyboard goes
+        });
         surface.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
             @Override public void surfaceCreated(android.view.SurfaceHolder h) {}
             @Override public void surfaceChanged(android.view.SurfaceHolder h, int format, int w, int hh) {
@@ -522,6 +525,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             cutTop = cutout != null ? cutout.getSafeInsetTop() : 0;
             cutRight = cutout != null ? cutout.getSafeInsetRight() : 0;
             cutBottom = cutout != null ? cutout.getSafeInsetBottom() : 0;
+            imeShown = insets.isVisible(android.view.WindowInsets.Type.ime());
             if (view.getPaddingLeft() != 0 || view.getPaddingTop() != 0
                     || view.getPaddingRight() != 0 || view.getPaddingBottom() != 0) {
                 view.setPadding(0, 0, 0, 0);
@@ -657,8 +661,12 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         }
     }
 
+    /** The soft keyboard is up: the view may be resized or panned for it, so its size says nothing about the screen. */
+    private boolean imeShown;
+
+    /** The game's safe area: the display cutout only, never the keyboard. While the keyboard is up the last values stand. */
     private void pushSafeInsetsToNative() {
-        if (!clrHostReady) return;
+        if (!clrHostReady || imeShown) return;
         int vw = surface != null ? surface.getWidth() : 0;
         int vh = surface != null ? surface.getHeight() : 0;
         int l = cutLeft, t = cutTop, r = cutRight, b = cutBottom;
