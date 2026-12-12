@@ -28,7 +28,8 @@ final class AppShortcuts {
 
     private static SharedPreferences prefs() { return LauncherPreferences.requireSingleton().getSharedPrefs(); }
 
-    static boolean switchedOn() { return prefs().getBoolean(KEY_ON, true); }
+    /** Off only by the Developer-mode switch; leaving Developer mode turns them back on. */
+    static boolean switchedOn() { return !SettingsPage.devMode() || prefs().getBoolean(KEY_ON, true); }
 
     static void setSwitchedOn(Context c, boolean on) {
         prefs().edit().putBoolean(KEY_ON, on).apply();

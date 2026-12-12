@@ -398,11 +398,14 @@ final class SettingsPage {
         LinearLayout vr = PdUi.row(c, c.getString(R.string.pd_set_phone_votes), null, votes);
         vr.setOnClickListener(v -> votes.toggle());
         PdUi.addRow(g, vr);
-        MaterialSwitch sc = PdUi.toggle(c, AppShortcuts.switchedOn());
-        sc.setOnCheckedChangeListener((b, on) -> AppShortcuts.setSwitchedOn(c, on));
-        LinearLayout scr = PdUi.row(c, c.getString(R.string.pd_set_app_shortcuts), null, sc);
-        scr.setOnClickListener(v -> sc.toggle());
-        PdUi.addRow(g, scr);
+        // The app icon's actions are always there for players; the switch is a developer tool (Arsen).
+        if (devMode()) {
+            MaterialSwitch sc = PdUi.toggle(c, AppShortcuts.switchedOn());
+            sc.setOnCheckedChangeListener((b, on) -> AppShortcuts.setSwitchedOn(c, on));
+            LinearLayout scr = PdUi.row(c, c.getString(R.string.pd_set_app_shortcuts), null, sc);
+            scr.setOnClickListener(v -> sc.toggle());
+            PdUi.addRow(g, scr);
+        }
         MaterialSwitch rd = PdUi.toggle(c, readyNotices());
         rd.setOnCheckedChangeListener((b, on) -> LauncherPreferences.requireSingleton().getSharedPrefs()
                 .edit().putBoolean(KEY_READY_NOTICES, on).apply());
