@@ -113,7 +113,7 @@ final class SettingsPage {
         return col;
     }
 
-    /** Home background (previews only, no names): a row of small pictures, the picked one ringed. */
+    /** Theme (previews only, no names): a row of square planet tiles, the picked one ringed. */
     private void addBackground(LinearLayout col) {
         LinearLayout g = PdUi.group(c);
         g.setPadding(PdUi.dp(c, 10), PdUi.dp(c, 10), PdUi.dp(c, 10), PdUi.dp(c, 10));
@@ -128,7 +128,7 @@ final class SettingsPage {
         for (int i = 0; i < HomeBackground.count(); i++) {
             String id = HomeBackground.id(i);
             FrameLayout f = new FrameLayout(c);
-            f.setBackground(PdUi.rounded(0xFF0B0B0C, 0, c, 12));
+            f.setBackground(PdUi.rounded(0xFF0B0B0C, 0, c, 16));
             f.setClipToOutline(true);
             ImageView pic = new ImageView(c);
             pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -165,7 +165,7 @@ final class SettingsPage {
                 host.backgroundChanged();
             });
             frames.add(f);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PdUi.dp(c, 112), PdUi.dp(c, 52));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PdUi.dp(c, 84), PdUi.dp(c, 84));
             if (i > 0) lp.setMarginStart(PdUi.dp(c, 8));
             // Room for the 2 dp ring around the picked one.
             lp.topMargin = lp.bottomMargin = PdUi.dp(c, 2);
@@ -181,7 +181,7 @@ final class SettingsPage {
         String cur = HomeBackground.current(c);
         for (FrameLayout f : frames) {
             boolean on = cur.equals(f.getTag());
-            f.setForeground(PdUi.rounded(0, on ? PdUi.AMBER : PdUi.GLASS_STROKE, c, 12));
+            f.setForeground(PdUi.rounded(0, on ? PdUi.AMBER : PdUi.GLASS_STROKE, c, 16));
             if (on) ((android.graphics.drawable.GradientDrawable) f.getForeground()).setStroke(PdUi.dp(c, 2), PdUi.AMBER);
             f.setAlpha(on ? 1f : 0.82f);
             View check = f.findViewWithTag("check");
