@@ -47,13 +47,23 @@ final class ColoniesPage {
         header.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout title = PdUi.titleRow(c, c.getString(R.string.pd_c_title), "");
         count = (TextView) title.getChildAt(1);
-        // "10 saves · synced 22 h ago" beside the title and a button: at most two lines, so the row
-        // never grows taller than the title (it pushed the title up under the top edge).
-        count.setMaxLines(2);
+        // "10 saves · synced 22 h ago": in portrait it sits on one line under the title (beside it,
+        // two lines pushed the title up and cut its top); in landscape it stays beside the title.
         count.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams clp = (LinearLayout.LayoutParams) count.getLayoutParams();
-        clp.width = 0;
-        clp.weight = 1f;
+        if (port) {
+            title.setOrientation(LinearLayout.VERTICAL);
+            title.setGravity(Gravity.START);
+            count.setMaxLines(1);
+            clp.setMarginStart(0);
+            clp.bottomMargin = 0;
+            clp.topMargin = PdUi.dp(c, 2);
+            clp.width = -2;
+        } else {
+            count.setMaxLines(2);
+            clp.width = 0;
+            clp.weight = 1f;
+        }
         count.setLayoutParams(clp);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView cloud = PdUi.ghostButton(c, c.getString(R.string.pd_c_cloud), v -> host.openClassic("cloud_saves"));
