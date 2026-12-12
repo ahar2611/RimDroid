@@ -111,7 +111,7 @@ final class UpdatePill {
 
         String size = r.size > 0 ? Formatter.formatShortFileSize(host, r.size) : null;
         CharSequence meta = size != null ? host.getString(R.string.pd_upd_meta, size) : host.getString(R.string.pd_upd_meta_plain);
-        sheet = new Sheet(host, host.getString(R.string.pd_upd_title, r.version()))
+        sheet = new Sheet(host, host.getString(r.beta ? R.string.pd_upd_title_beta : R.string.pd_upd_title, r.version()))
                 .message(meta)
                 .icon(R.drawable.ic_pd_s_download, Sheet.TINT_AMBER)
                 .content(body);

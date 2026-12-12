@@ -435,6 +435,32 @@ final class SettingsPage {
         LinearLayout ur = PdUi.row(c, c.getString(R.string.pd_set_updates), c.getString(R.string.pd_set_updates_meta), upd);
         ur.setOnClickListener(v -> upd.toggle());
         PdUi.addRow(g, ur);
+        // Open beta: pre-releases too, off by default; the beta chat is the Discord from links.json.
+        MaterialSwitch beta = PdUi.toggle(c, AppUpdate.beta());
+        LinearLayout br = PdUi.row(c, c.getString(R.string.pd_set_beta), c.getString(R.string.pd_set_beta_meta), beta);
+        br.setOnClickListener(v -> beta.toggle());
+        PdUi.addRow(g, br);
+        String discord = CommunityLinks.load(c).get("discord");
+        LinearLayout chat = discord == null || discord.isEmpty() ? null
+                : PdUi.iconLinkRow(c, R.drawable.ic_pd_link_discord, c.getString(R.string.pd_set_beta_chat), v -> {
+                    try {
+                        host.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(discord)));
+                    } catch (android.content.ActivityNotFoundException ignored) {
+                        host.say(c.getString(R.string.pd_s_no_browser), Haptics.ERROR);
+                    }
+                });
+        View[] chatViews = {};
+        if (chat != null) {
+            PdUi.addRow(g, chat);
+            chatViews = new View[]{chat, g.getChildAt(g.indexOfChild(chat) - 1)};   // the row and its line
+            for (View v : chatViews) v.setVisibility(AppUpdate.beta() ? View.VISIBLE : View.GONE);
+        }
+        View[] shownWithBeta = chatViews;
+        beta.setOnCheckedChangeListener((b, on) -> {
+            AppUpdate.setBeta(c, on);
+            for (View v : shownWithBeta) v.setVisibility(on ? View.VISIBLE : View.GONE);
+        });
         String number = BuildConfig.VERSION_NAME.replace("-mobile", "");
         AppUpdate.Release newer = AppUpdate.switchedOn() ? AppUpdate.known() : null;
         String version = newer != null ? c.getString(R.string.pd_set_version_new, number, newer.version())

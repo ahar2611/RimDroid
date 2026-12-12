@@ -41,9 +41,13 @@ import java.util.List;
 final class AppUpdate {
     private static final String TAG = "RimDroid/AppUpdate";
     private static final String LATEST = "https://api.github.com/repos/ahar2611/rimverse-mobile/releases/latest";
+    /** Beta updates: the newest few releases, pre-releases included. */
+    private static final String RECENT = "https://api.github.com/repos/ahar2611/rimverse-mobile/releases?per_page=15";
     private static final long EVERY = 6L * 60 * 60 * 1000;
 
     private static final String KEY_ON = "pd_update_check";
+    private static final String KEY_BETA = "pd_update_beta";       // also offer pre-releases (off by default)
+    private static final String KEY_PRE = "pd_upd_pre";            // the known release is a pre-release
     private static final String KEY_LAST = "pd_upd_last";          // last attempt, ms
     private static final String KEY_OK = "pd_upd_ok";              // last answer from GitHub, ms
     private static final String KEY_TAG = "pd_upd_tag";            // the newer release ...
@@ -59,8 +63,9 @@ final class AppUpdate {
         final String tag, url;
         final long size;
         final List<String> lines;
-        Release(String tag, String url, long size, List<String> lines) {
-            this.tag = tag; this.url = url; this.size = size; this.lines = lines;
+        final boolean beta;
+        Release(String tag, String url, long size, List<String> lines, boolean beta) {
+            this.tag = tag; this.url = url; this.size = size; this.lines = lines; this.beta = beta;
         }
         /** "0.3.5", as players see it. */
         String version() { return tag.replaceFirst("^[vV]", "").replace("-mobile", ""); }
@@ -79,6 +84,20 @@ final class AppUpdate {
     static boolean switchedOn() { return prefs().getBoolean(KEY_ON, true); }
 
     static void setSwitchedOn(boolean on) { prefs().edit().putBoolean(KEY_ON, on).apply(); changed(); }
+
+    static boolean beta() { return prefs().getBoolean(KEY_BETA, false); }
+
+    /** Beta on: look again right away. Off: a beta that was waiting is dropped. */
+    static void setBeta(Context c, boolean on) {
+        prefs().edit().putBoolean(KEY_BETA, on).remove(KEY_LAST).apply();
+        Release r = known();
+        if (!on && r != null && r.beta && state != DOWNLOADING) {
+            forget();
+            deleteDownloads(c.getApplicationContext());
+        }
+        changed();
+        checkIfDue(c);
+    }
 
     /** Called on the UI thread whenever anything here changes (the pill, the sheet). */
     static void listen(Runnable r) { listener = r; }
@@ -102,11 +121,11 @@ final class AppUpdate {
         String lines = p.getString(KEY_LINES, "");
         List<String> out = new ArrayList<>();
         if (!lines.isEmpty()) Collections.addAll(out, lines.split("\n"));
-        return new Release(tag, p.getString(KEY_URL, null), p.getLong(KEY_SIZE, 0), out);
+        return new Release(tag, p.getString(KEY_URL, null), p.getLong(KEY_SIZE, 0), out, p.getBoolean(KEY_PRE, false));
     }
 
     private static void forget() {
-        prefs().edit().remove(KEY_TAG).remove(KEY_URL).remove(KEY_SIZE).remove(KEY_LINES).remove(KEY_ALLOW).apply();
+        prefs().edit().remove(KEY_TAG).remove(KEY_URL).remove(KEY_SIZE).remove(KEY_LINES).remove(KEY_PRE).remove(KEY_ALLOW).apply();
         if (state != DOWNLOADING) state = IDLE;
     }
 
@@ -139,7 +158,8 @@ final class AppUpdate {
                 return JsonParser.parseString(read(in)).getAsJsonObject();
             }
         }
-        HttpURLConnection h = (HttpURLConnection) new URL(LATEST).openConnection();
+        boolean beta = beta();
+        HttpURLConnection h = (HttpURLConnection) new URL(beta ? RECENT : LATEST).openConnection();
         h.setConnectTimeout(10_000);
         h.setReadTimeout(15_000);
         h.setRequestProperty("Accept", "application/vnd.github+json");
@@ -148,7 +168,20 @@ final class AppUpdate {
             int status = h.getResponseCode();
             if (status == 404) { prefs().edit().putLong(KEY_OK, System.currentTimeMillis()).apply(); return null; }
             if (status != 200) throw new java.io.IOException("HTTP " + status);
-            try (InputStream in = h.getInputStream()) { return JsonParser.parseString(read(in)).getAsJsonObject(); }
+            JsonElement root;
+            try (InputStream in = h.getInputStream()) { root = JsonParser.parseString(read(in)); }
+            if (!beta) return root.getAsJsonObject();
+            // Beta: the newest version among releases and pre-releases (never a draft).
+            JsonObject best = null;
+            for (JsonElement el : root.getAsJsonArray()) {
+                JsonObject r = el.getAsJsonObject();
+                if (r.has("draft") && r.get("draft").getAsBoolean()) continue;
+                String tag = str(r, "tag_name");
+                if (tag == null) continue;
+                if (best == null || newer(tag, str(best, "tag_name"))) best = r;
+            }
+            if (best == null) prefs().edit().putLong(KEY_OK, System.currentTimeMillis()).apply();
+            return best;
         } finally {
             h.disconnect();
         }
@@ -158,8 +191,8 @@ final class AppUpdate {
     private static void take(Context app, JsonObject r) {
         prefs().edit().putLong(KEY_OK, System.currentTimeMillis()).apply();
         String tag = str(r, "tag_name");
-        boolean skip = (r.has("draft") && r.get("draft").getAsBoolean())
-                || (r.has("prerelease") && r.get("prerelease").getAsBoolean());
+        boolean pre = r.has("prerelease") && r.get("prerelease").getAsBoolean();
+        boolean skip = (r.has("draft") && r.get("draft").getAsBoolean()) || (pre && !beta());
         if (tag == null || skip || !newer(tag, BuildConfig.VERSION_NAME)) { UI.post(AppUpdate::changed); return; }
         String url = null;
         long size = 0;
@@ -177,7 +210,7 @@ final class AppUpdate {
         if (url == null) { Log.i(TAG, tag + " has no app file"); return; }
         String old = prefs().getString(KEY_TAG, null);
         if (old != null && !old.equals(tag)) deleteDownloads(app);
-        prefs().edit().putString(KEY_TAG, tag).putString(KEY_URL, url).putLong(KEY_SIZE, size)
+        prefs().edit().putString(KEY_TAG, tag).putString(KEY_URL, url).putLong(KEY_SIZE, size).putBoolean(KEY_PRE, pre)
                 .putString(KEY_LINES, String.join("\n", WhatsNew.lines(str(r, "body")))).apply();
         Log.i(TAG, "update ready: " + tag);
         UI.post(AppUpdate::changed);
