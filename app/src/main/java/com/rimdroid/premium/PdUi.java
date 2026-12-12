@@ -301,7 +301,10 @@ final class PdUi {
         }
         row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
         if (end != null) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            // Keep a size the caller gave the end view (a button's 38dp height), else wrap.
+            ViewGroup.LayoutParams given = end.getLayoutParams();
+            LinearLayout.LayoutParams lp = given == null ? new LinearLayout.LayoutParams(-2, -2)
+                    : new LinearLayout.LayoutParams(given.width, given.height);
             lp.setMarginStart(dp(c, 10));
             row.addView(end, lp);
         }

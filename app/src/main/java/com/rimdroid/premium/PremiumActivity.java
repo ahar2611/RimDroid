@@ -1,5 +1,6 @@
 package com.rimdroid.premium;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -257,6 +258,9 @@ public class PremiumActivity extends AppCompatActivity {
 
     /** Settings picked another Home background: the page behind shows it at once. */
     void backgroundChanged() {
+        HomeModel shown = model;
+        Context app = getApplicationContext();
+        if (shown != null) new Thread(() -> ColonyWidget.updateAll(app, shown), "rd-widget-bg").start();
         if (heroBitmap != null) return;   // a colony picture is showing instead
         ((ImageView) findViewById(R.id.pd_hero)).setImageResource(
                 PAGE_HOME.equals(page) ? HomeBackground.art(this) : HomeBackground.frosted(this));

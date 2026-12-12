@@ -80,7 +80,7 @@ public class ColonyWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), kind.layout());
         boolean hasSave = m != null && m.instance != null && m.saveName != null;
         if (art != null) v.setImageViewBitmap(R.id.pd_w_art, art);
-        else v.setImageViewResource(R.id.pd_w_art, R.drawable.pd_widget_art);
+        else v.setImageViewResource(R.id.pd_w_art, HomeBackground.widgetArt(c));
 
         String name, meta;
         if (m == null || m.instance == null) {

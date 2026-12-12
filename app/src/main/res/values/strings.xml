@@ -725,6 +725,7 @@ In the cloud: %2$s
     <string name="pd_wg_label_new">READY</string>
     <string name="pd_wg_saved">Saved %1$s</string>
     <string name="pd_wg_no_save">No save yet</string>
+    <string name="pd_wg_preview_name">Your colony</string>
     <string name="pd_wg_no_game">Set up RimWorld to play</string>
     <string name="pd_set_bg">Home background</string>
     <!-- For screen readers only: the picker shows pictures, no names. Same order as HomeBackground.ALL. -->

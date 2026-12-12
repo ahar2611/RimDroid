@@ -16,10 +16,10 @@ public final class HomeBackground {
 
     private static final String KEY = "pd_home_bg";
 
-    /** id, full art, frosted art, small preview. */
+    /** id, full art, frosted art, small preview, home-screen widget art. */
     private static final Object[][] ALL = {
-            {"ringed", R.drawable.pd_bg_ringed, R.drawable.pd_bg_ringed_blur, R.drawable.pd_bg_thumb_ringed},
-            {"amber", R.drawable.pd_bg_amber, R.drawable.pd_bg_amber_blur, R.drawable.pd_bg_thumb_amber},
+            {"ringed", R.drawable.pd_bg_ringed, R.drawable.pd_bg_ringed_blur, R.drawable.pd_bg_thumb_ringed, R.drawable.pd_widget_art},
+            {"amber", R.drawable.pd_bg_amber, R.drawable.pd_bg_amber_blur, R.drawable.pd_bg_thumb_amber, R.drawable.pd_widget_art_amber},
     };
 
     static int count() { return ALL.length; }
@@ -50,6 +50,9 @@ public final class HomeBackground {
 
     /** The full art for the screen's orientation (resources pick landscape or portrait). */
     public static int art(Context c) { return (int) ALL[Math.max(0, index(current(c)))][1]; }
+
+    /** The planet the home-screen widget shows until the colony has a picture of its own. */
+    static int widgetArt(Context c) { return (int) ALL[Math.max(0, index(current(c)))][4]; }
 
     /** The frosted art the pages sit on. */
     public static int frosted(Context c) { return (int) ALL[Math.max(0, index(current(c)))][2]; }
