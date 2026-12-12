@@ -61,6 +61,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private static final int MOD_FLAG_START_COVER  = 1 << 8;
     /** The mod sets this while the game is paused (Balanced slows the screen down meanwhile). */
     private static final int MOD_FLAG_PAUSED       = 1 << 9;
+    /** Bridge v4: the start is done (the main menu has drawn, or a colony asked for is up). */
+    private static final int MOD_FLAG_START_DONE   = 1 << 10;
     private static final int ACTION_BACK             = 1;
     private static final int ACTION_TWO_FINGER_PAUSE = 3;
 
@@ -966,18 +968,30 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             int flags = safeModFlags();
             int modBridge = 1;
             if (clrHostReady) { try { modBridge = nativeGetModBridgeVersion(); } catch (UnsatisfiedLinkError ignored) {} }
-            boolean modCovers = (flags & MOD_FLAG_START_COVER) != 0;
             long now = android.os.SystemClock.uptimeMillis();
             boolean modUp = (flags & MOD_FLAG_INIT) != 0;
             if (modUp && modUpMs == 0) modUpMs = now;
-            // An older mod draws no cover; a newer one that hasn't put its cover up 10 s after starting
-            // isn't going to.
-            boolean noModCover = modUp && (modBridge < 2 || now - modUpMs > 10_000);
+            // The mod sets its bridge version just after it raises INIT: decide a moment later.
+            boolean settled = modUp && now - modUpMs >= 300;
+            boolean done, quick;
+            if (settled && modBridge >= 4) {
+                // Bridge v4: our cover stays over the whole load (the mod hides the game's own loading
+                // screen under it) and fades once the main menu has drawn: one picture, then the menu.
+                done = (flags & MOD_FLAG_START_DONE) != 0;
+                quick = false;
+            } else {
+                boolean modCovers = (flags & MOD_FLAG_START_COVER) != 0;
+                // An older mod draws no cover; a newer one that hasn't put its cover up 10 s after
+                // starting isn't going to.
+                boolean noModCover = settled && (modBridge < 2 || now - modUpMs > 10_000);
+                done = modCovers || noModCover;
+                quick = modCovers;
+            }
             boolean timedOut = now - coverShownMs > 180_000;
-            if (modCovers || noModCover || timedOut) {
+            if (done || timedOut) {
                 startCover = null;
                 // The mod shows the same picture: a quick swap. Otherwise a gentler fade.
-                cover.animate().alpha(0f).setDuration(modCovers ? 120 : 300)
+                cover.animate().alpha(0f).setDuration(quick ? 120 : 300)
                         .withEndAction(() -> { if (cover.getParent() instanceof android.view.ViewGroup)
                             ((android.view.ViewGroup) cover.getParent()).removeView(cover); }).start();
                 return;
