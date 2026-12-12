@@ -88,6 +88,10 @@ public class PremiumActivity extends AppCompatActivity {
         PdUi.shadeShortPortrait(this);
         PdUi.narrowOnTablet(this, R.id.pd_brand, R.id.pd_info, R.id.pd_actions, R.id.pd_nav);
         immersive();
+        // Opening the app: Android's start screen (the icon) hands over to Home smoothly; the icon
+        // glides into the brand mark's place while the start screen fades.
+        if (android.os.Build.VERSION.SDK_INT >= 31)
+            getSplashScreen().setOnExitAnimationListener(this::splashToHome);
         // The classic launcher's "What's new" popup describes classic screens; it must never come
         // up on top of a classic screen opened from here (Developer mode, Store).
         LauncherPreferences.requireSingleton().setReleaseNotesShownFor(com.rimdroid.BuildConfig.VERSION_NAME);
@@ -165,6 +169,7 @@ public class PremiumActivity extends AppCompatActivity {
         android.widget.ImageView brand = findViewById(R.id.pd_brand_icon);
         if (brand != null && icon != 0) brand.setImageResource(icon);
         launching = false;
+        if (morph != null) { morph.undo(); morph = null; }
         immersive();
         new Thread(() -> {
             HomeModel m = HomeModel.load();
@@ -667,36 +672,77 @@ public class PremiumActivity extends AppCompatActivity {
         }
         launching = true;
         boolean cloud = CloudSync.enabled(this);
-        if (cloud) say(getString(R.string.pd_cloud_pulling));
+        // Play turns into the start's progress pill; the game's cover carries on from it.
+        morph = PlayMorph.start(this, cloud);
+        long tapped = android.os.SystemClock.uptimeMillis();
+        android.content.Context app = getApplicationContext();
+        if (cloud) {
+            // The newest saves from the PC come down while the game starts: the Mobile UI mod waits
+            // for them (SavesGate) before it first reads the saves folder, under the start cover.
+            // If Steam stops answering for 15 s (or after 3 minutes in all), play what is here.
+            SavesGate.open(app);
+            LauncherPreferences.requireSingleton().getSharedPrefs().edit()
+                    .putString(KEY_PUSH_PENDING, gi.getName()).apply();
+            new Thread(() -> {
+                try {
+                    CloudSync.Result r = CloudSync.pull(app, gi, 15_000, 180_000);
+                    if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected), Haptics.WARNING));
+                } finally {
+                    SavesGate.close(app);
+                }
+            }, "rd-cloud-pull").start();
+        }
         new Thread(() -> {
-            if (cloud) {
-                // The newest saves from the PC first. While saves are still coming down it waits; if
-                // Steam stops answering for 15 s (or after 3 minutes in all), play what is here.
-                CloudSync.Result r = CloudSync.pull(getApplicationContext(), gi, 15_000, 180_000);
-                if (r.rejected) ui.post(() -> say(getString(R.string.pd_cloud_rejected), Haptics.WARNING));
-                LauncherPreferences.requireSingleton().getSharedPrefs().edit()
-                        .putString(KEY_PUSH_PENDING, gi.getName()).apply();
-            }
-            SafeStart.settle(getApplicationContext(), gameDir);
+            SafeStart.settle(app, gameDir);
             CrashWatch.restoreMods(gi);   // a run without extra mods lasts one run only
-            BundledMobileUiMod.sync(getApplicationContext(), gameDir);
+            BundledMobileUiMod.sync(app, gameDir);
             if (noExtraMods) CrashWatch.modsOffForOneRun(gi);
             LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
             Intent game = DotnetEngine.launchIntent(this, gi);
             if (loadSave != null) game.putExtra(com.rimdroid.ClrActivity.EXTRA_LOAD_SAVE, loadSave);
+            if (cloud) game.putExtra(com.rimdroid.ClrActivity.EXTRA_SAVES_GATE, true);
+            game.putExtra(StartCover.EXTRA_PROGRESS, PlayMorph.HANDOFF);
             HomeModel shown = model;
-            SeamlessStart.prepare(getApplicationContext(), game, shown);
+            SeamlessStart.prepare(app, game, shown);
             boolean seamless = game.getBooleanExtra(com.rimdroid.ClrActivity.EXTRA_SEAMLESS, false);
-            ui.post(() -> {
+            // The pill gets a moment to settle before the game takes over.
+            long wait = Math.max(0, 560 - (android.os.SystemClock.uptimeMillis() - tapped));
+            ui.postDelayed(() -> {
                 if (isFinishing()) return;
                 CrashWatch.started(gi);
                 startActivity(game);
-                // Seamless: no animation; the game screen opens on the same picture.
+                // Seamless: no animation; the game screen opens on the same picture, and its turn to
+                // landscape cross-fades (ClrActivity's rotation animation).
                 if (seamless) overridePendingTransition(0, 0);
                 else overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            });
+            }, wait);
         }, "rd-play").start();
     }
+
+    @android.annotation.TargetApi(31)
+    private void splashToHome(android.window.SplashScreenView sv) {
+        View iconView = sv.getIconView();
+        View brand = findViewById(R.id.pd_brand_icon);
+        android.view.animation.Interpolator ease = new android.view.animation.DecelerateInterpolator(1.8f);
+        if (iconView != null && brand != null && brand.isShown() && brand.getWidth() > 0 && iconView.getWidth() > 0) {
+            int[] from = new int[2], to = new int[2];
+            iconView.getLocationOnScreen(from);
+            brand.getLocationOnScreen(to);
+            // The start screen's icon sits inside a larger box (Android draws it with padding): its
+            // visible part is about two thirds of the view.
+            float visible = iconView.getWidth() * 0.66f;
+            float scale = brand.getWidth() / Math.max(1f, visible);
+            float dx = (to[0] + brand.getWidth() / 2f) - (from[0] + iconView.getWidth() / 2f);
+            float dy = (to[1] + brand.getHeight() / 2f) - (from[1] + iconView.getHeight() / 2f);
+            iconView.animate().translationX(dx).translationY(dy).scaleX(scale).scaleY(scale)
+                    .setDuration(420).setInterpolator(ease).start();
+        }
+        sv.animate().alpha(0f).setStartDelay(80).setDuration(380).setInterpolator(ease)
+                .withEndAction(sv::remove).start();
+    }
+
+    /** Play's progress pill while the game starts; put back once the player is home again. */
+    private PlayMorph morph;
 
     /** After a game: put a run without extra mods back, and offer a way back in after a crash. */
     private void afterGameCheck() {

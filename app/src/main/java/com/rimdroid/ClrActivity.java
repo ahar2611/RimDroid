@@ -36,6 +36,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     public static final String EXTRA_START_IMAGE = "rimverse.start_image";
     public static final String EXTRA_START_TITLE = "rimverse.start_title";
     public static final String EXTRA_SEAMLESS = "rimverse.seamless";
+    /** The launcher is still getting saves from Steam Cloud (SavesGate). */
+    public static final String EXTRA_SAVES_GATE = "rimverse.saves_gate";
     private static final String TAG = "RimDroid/clr";
     private static boolean started;   // one runtime per process
 
@@ -425,6 +427,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         android.view.WindowManager.LayoutParams wlp = getWindow().getAttributes();
         wlp.layoutInDisplayCutoutMode =
                 android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        // The turn from the launcher's portrait to the game's landscape cross-fades instead of
+        // spinning the old picture round.
+        wlp.rotationAnimation = android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE;
         getWindow().setAttributes(wlp);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             backInvokedCallback = this::handleBackPress;
@@ -637,6 +642,12 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             else android.system.Os.unsetenv("RIMVERSE_START_IMAGE");
             if (startTitle != null) android.system.Os.setenv("RIMVERSE_START_TITLE", startTitle, true);
             else android.system.Os.unsetenv("RIMVERSE_START_TITLE");
+            // Saves still coming down from Steam Cloud while the game starts: the mod waits for this
+            // file to go before it first reads the saves folder (bridge 6).
+            if (getIntent().getBooleanExtra(EXTRA_SAVES_GATE, false))
+                android.system.Os.setenv("RIMVERSE_SAVES_GATE",
+                        com.rimdroid.premium.SavesGate.file(this).getAbsolutePath(), true);
+            else android.system.Os.unsetenv("RIMVERSE_SAVES_GATE");
             // Texture compression tier (Settings → Video), on this engine the smallest texture side
             // that libvulkan.so's shrink takes (see vulkan_wrapper.c): No = only the giants, the
             // 8192 atlas pages and such; Low = the 1024 sprites too; Ultra low = from 512.
@@ -897,108 +908,22 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     }
 
     // ---- Seamless start (L1) ----
-    private android.view.View startCover;
-    private long coverShownMs, modUpMs;
+    private com.rimdroid.premium.StartCover startCover;
 
     /**
-     * The picture Home showed (the colony's snapshot, or Home's art), its title and a thin moving line,
-     * over everything from this screen's first frame, so tapping Play looks like one picture until
-     * the game is ready. It goes once the mod draws the same cover (bridge v2), or, with an older
-     * mod, once the mod is up; after 3 minutes in any case.
+     * One calm picture from the tap on Play until the main menu has drawn (StartCover): the art,
+     * the colony's name, the step and a bar that only moves forward, then a 300 ms fade.
      */
     private void addStartCover(android.widget.FrameLayout root) {
-        if (!getIntent().getBooleanExtra(EXTRA_SEAMLESS, false) || started) return;
-        android.content.Context c = this;
-        android.widget.FrameLayout cover = new android.widget.FrameLayout(c);
-        cover.setBackgroundColor(0xFF000000);
-        cover.setClickable(true);   // nothing reaches the game underneath
-        android.widget.ImageView pic = new android.widget.ImageView(c);
-        pic.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        String path = getIntent().getStringExtra(EXTRA_START_IMAGE);
-        android.graphics.Bitmap bmp = path != null ? android.graphics.BitmapFactory.decodeFile(path) : null;
-        if (bmp != null) pic.setImageBitmap(bmp);
-        else pic.setImageResource(com.rimdroid.premium.HomeBackground.art(this));
-        cover.addView(pic, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        android.view.View shade = new android.view.View(c);
-        shade.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xCC08080E, 0x0008080E}));
-        cover.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        float d = getResources().getDisplayMetrics().density;
-        String title = getIntent().getStringExtra(EXTRA_START_TITLE);
-        if (title != null) {
-            TextView t = new TextView(c);
-            t.setText(title);
-            t.setTextColor(0xFFF3EFE6);
-            t.setTextSize(26);
-            t.setTypeface(Typeface.create(Typeface.DEFAULT, 800, false));
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            android.widget.FrameLayout.LayoutParams tlp = new android.widget.FrameLayout.LayoutParams(-2, -2,
-                    android.view.Gravity.BOTTOM | android.view.Gravity.START);
-            tlp.leftMargin = Math.round(40 * d);
-            tlp.bottomMargin = Math.round(34 * d);
-            cover.addView(t, tlp);
-        }
-        // A thin cream line sweeping along the bottom edge: it's working.
-        android.widget.FrameLayout track = new android.widget.FrameLayout(c);
-        track.setBackgroundColor(0x22F3EFE6);
-        android.view.View bar = new android.view.View(c);
-        bar.setBackgroundColor(0xFFF3EFE6);
-        int barW = Math.round(120 * d);
-        track.addView(bar, new android.widget.FrameLayout.LayoutParams(barW, -1));
-        cover.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Math.max(2, Math.round(2 * d)),
-                android.view.Gravity.BOTTOM));
-        android.animation.ObjectAnimator sweep = android.animation.ObjectAnimator.ofFloat(bar, "translationX",
-                -barW, getResources().getDisplayMetrics().widthPixels);
-        sweep.setDuration(1400);
-        sweep.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        sweep.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        sweep.start();
-        root.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        startCover = cover;
-        coverShownMs = android.os.SystemClock.uptimeMillis();
-        ui.postDelayed(coverWatch, 200);
+        if (!getIntent().getBooleanExtra(EXTRA_SEAMLESS, false) || started || startCover != null) return;
+        startCover = com.rimdroid.premium.StartCover.show(this, root, new com.rimdroid.premium.StartCover.Source() {
+            @Override public int flags() { return safeModFlags(); }
+            @Override public int bridge() {
+                if (!clrHostReady) return 1;
+                try { return nativeGetModBridgeVersion(); } catch (UnsatisfiedLinkError e) { return 1; }
+            }
+        });
     }
-
-    private final Runnable coverWatch = new Runnable() {
-        @Override public void run() {
-            android.view.View cover = startCover;
-            if (cover == null) return;
-            int flags = safeModFlags();
-            int modBridge = 1;
-            if (clrHostReady) { try { modBridge = nativeGetModBridgeVersion(); } catch (UnsatisfiedLinkError ignored) {} }
-            long now = android.os.SystemClock.uptimeMillis();
-            boolean modUp = (flags & MOD_FLAG_INIT) != 0;
-            if (modUp && modUpMs == 0) modUpMs = now;
-            // The mod sets its bridge version just after it raises INIT: decide a moment later.
-            boolean settled = modUp && now - modUpMs >= 300;
-            boolean done, quick;
-            if (settled && modBridge >= 4) {
-                // Bridge v4: our cover stays over the whole load (the mod hides the game's own loading
-                // screen under it) and fades once the main menu has drawn: one picture, then the menu.
-                done = (flags & MOD_FLAG_START_DONE) != 0;
-                quick = false;
-            } else {
-                boolean modCovers = (flags & MOD_FLAG_START_COVER) != 0;
-                // An older mod draws no cover; a newer one that hasn't put its cover up 10 s after
-                // starting isn't going to.
-                boolean noModCover = settled && (modBridge < 2 || now - modUpMs > 10_000);
-                done = modCovers || noModCover;
-                quick = modCovers;
-            }
-            boolean timedOut = now - coverShownMs > 180_000;
-            if (done || timedOut) {
-                startCover = null;
-                // The mod shows the same picture: a quick swap. Otherwise a gentler fade.
-                cover.animate().alpha(0f).setDuration(quick ? 120 : 300)
-                        .withEndAction(() -> { if (cover.getParent() instanceof android.view.ViewGroup)
-                            ((android.view.ViewGroup) cover.getParent()).removeView(cover); }).start();
-                return;
-            }
-            ui.postDelayed(this, 100);
-        }
-    };
 
     private void addOverlay(android.widget.FrameLayout root) {
         LauncherPreferences prefs = LauncherPreferences.getSingleton();

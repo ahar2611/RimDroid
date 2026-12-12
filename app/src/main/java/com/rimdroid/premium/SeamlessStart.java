@@ -39,17 +39,32 @@ final class SeamlessStart {
         game.putExtra(ClrActivity.EXTRA_SEAMLESS, true);
         if (pic != null) game.putExtra(ClrActivity.EXTRA_START_IMAGE, pic.getAbsolutePath());
         if (m != null && m.colonyName != null) game.putExtra(ClrActivity.EXTRA_START_TITLE, m.colonyName);
+        if (m != null && m.colonyName != null) {
+            StringBuilder sb = new StringBuilder();
+            if (m.day != null) sb.append(m.day);
+            if (m.colonists != null) sep(sb).append(HomeModel.colonistsText(c, m.colonists));
+            if (m.biome != null) sep(sb).append(m.biome);
+            if (sb.length() > 0) game.putExtra(StartCover.EXTRA_META, sb.toString());
+        }
+    }
+
+    private static StringBuilder sep(StringBuilder sb) {
+        return sb.length() > 0 ? sb.append("  \u00B7  ") : sb;
     }
 
     /** Home's art as a file the game can read (written once per app version). */
     private static File homeArt(Context c) {
+        // The game is landscape: the landscape art, whichever way the phone is held on Home.
         File f = new File(c.getCacheDir(), "shared/start-cover-" + com.rimdroid.BuildConfig.VERSION_CODE
-                + "-" + HomeBackground.current(c) + ".jpg");
+                + "-" + HomeBackground.current(c) + "-land.jpg");
         if (f.isFile()) return f;
         File dir = f.getParentFile();
         if (dir == null || !(dir.isDirectory() || dir.mkdirs())) return null;
         try {
-            Bitmap b = BitmapFactory.decodeResource(c.getResources(), HomeBackground.art(c));
+            android.content.res.Configuration conf = new android.content.res.Configuration(c.getResources().getConfiguration());
+            conf.orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            Context land = c.createConfigurationContext(conf);
+            Bitmap b = BitmapFactory.decodeResource(land.getResources(), HomeBackground.art(land));
             if (b == null) return null;
             try (FileOutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 90, out); }
             File[] old = dir.listFiles((d, n) -> n.startsWith("start-cover-") && !n.equals(f.getName()));
