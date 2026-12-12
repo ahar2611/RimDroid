@@ -97,6 +97,8 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
     // The game the mods go into, what it has, and what it can run.
     private GameInstance game;
     private volatile Set<Long> mine = Collections.emptySet();
+    // Names too: a mod copied in by hand has no Workshop id but is still there.
+    private volatile Set<String> mineNames = Collections.emptySet();
     private volatile boolean[] owned = { true, true, true, true, true };
     private volatile String gameVersion = "";
     private volatile Map<String, PhoneVotes.Vote> votes = Collections.emptyMap();
@@ -580,6 +582,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         GameInstance gi = game;
         new Thread(() -> {
             Set<Long> ids = new HashSet<>();
+            Set<String> names = new HashSet<>();
             boolean[] have = new boolean[WorkshopApi.DLC_PACKAGES.length];
             String ver = "";
             if (gi != null) {
@@ -592,6 +595,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
                     }
                     long wid = ModUpdates.workshopId(m.folder);
                     if (wid > 0) ids.add(wid);
+                    if (m.name != null && !m.name.trim().isEmpty()) names.add(nameKey(m.name));
                 }
             } else {
                 java.util.Arrays.fill(have, true);
@@ -600,6 +604,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
             String fver = ver;
             ui.post(() -> {
                 mine = ids;
+                mineNames = names;
                 owned = have;
                 gameVersion = fver;
                 votes = v;
@@ -731,7 +736,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
 
     /** Our own filters (Steam has no idea how a mod does on phones). */
     private boolean passes(WorkshopApi.Item it) {
-        if (hideMine && !sortIsMine() && mine.contains(it.id)) return false;
+        if (hideMine && !sortIsMine() && have(it)) return false;
         if (phoneFilter == 0) return true;
         PhoneVotes.Vote v = vote(it);
         String verdict = v == null ? null : v.verdict;
@@ -820,8 +825,16 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
 
     private int state(WorkshopApi.Item it) {
         if (WorkshopDownload.get().busyWith(it.id)) return STATE_BUSY;
-        if (mine.contains(it.id)) return STATE_HAVE;
+        if (have(it)) return STATE_HAVE;
         return STATE_ADD;
+    }
+
+    private boolean have(WorkshopApi.Item it) {
+        return mine.contains(it.id) || (it.title != null && mineNames.contains(nameKey(it.title)));
+    }
+
+    private static String nameKey(String name) {
+        return name.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", " ");
     }
 
     /** The round button on a card: +, a spinner while it downloads, a tick once it is in. */
@@ -1205,7 +1218,9 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
             ui.post(() -> {
                 if (isFinishing()) return;
                 if (got == null) { note(getString(R.string.pd_ws_offline), Haptics.ERROR); return; }
-                askWithNeeds(it, got);
+                List<WorkshopApi.Item> left = new ArrayList<>();
+                for (WorkshopApi.Item n : got) if (!have(n)) left.add(n);
+                askWithNeeds(it, left);
             });
         });
     }
@@ -1582,7 +1597,7 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         needsBox.addView(label);
         LinearLayout g = PdUi.group(this);
         for (WorkshopApi.Item n : needs) {
-            boolean have = mine.contains(n.id);
+            boolean have = have(n);
             TextView st = PdUi.text(this, getString(have ? R.string.pd_wb_already_have : R.string.pd_wb_comes_along), 12.5f, 600,
                     have ? PdUi.OK : PdUi.AMBER_TEXT);
             LinearLayout row = PdUi.row(this, n.title, null, detailItem.collection ? null : st);
@@ -1629,7 +1644,11 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
         h = h.replace("\r", "").replace("\n", "<br>");
         h = h.replaceAll("(<br>\\s*){3,}", "<br><br>");
         h = h.replaceAll("^(\\s*<br>)+", "");
-        return Html.fromHtml(h, Html.FROM_HTML_MODE_LEGACY);
+        Spanned out = Html.fromHtml(h, Html.FROM_HTML_MODE_LEGACY);
+        int a = 0, b = out.length();
+        while (a < b && Character.isWhitespace(out.charAt(a))) a++;
+        while (b > a && Character.isWhitespace(out.charAt(b - 1))) b--;
+        return (Spanned) out.subSequence(a, b);
     }
 
     /** Opens the Workshop: ours, or Steam's own page when Settings says so. */
