@@ -939,7 +939,7 @@ In the cloud: %2$s
     <string name="pd_wb_mine_empty">No Workshop mods yet</string>
     <string name="pd_wb_mine_empty_meta">Mods you add here show up in this list.</string>
     <string name="pd_wb_loading">Loading…</string>
-    <string name="pd_wb_load_failed">Couldn't load more. Tap to try again.</string>
+    <string name="pd_wb_load_failed">Couldn\'t load more. Tap to try again.</string>
     <string name="pd_wb_in_search">SEARCH IN</string>
     <string name="pd_wb_in_all">All text</string>
     <string name="pd_wb_in_title">Title</string>
@@ -1004,10 +1004,10 @@ In the cloud: %2$s
     <string name="pd_wb_added_many">Added %1$d mods. Ready next time you play.</string>
     <string name="pd_wb_added_off">Added. Switch it on in Mods.</string>
     <string name="pd_wb_queued">Adding %1$s…</string>
-    <string name="pd_wb_steam_page">Steam's own Workshop page</string>
-    <string name="pd_wb_mod_gone">This mod isn't on the Workshop anymore.</string>
-    <string name="pd_set_native_workshop">Workshop in the app's look</string>
-    <string name="pd_set_native_workshop_meta">Off: Steam's own Workshop page</string>
+    <string name="pd_wb_steam_page">Steam\'s own Workshop page</string>
+    <string name="pd_wb_mod_gone">This mod isn\'t on the Workshop anymore.</string>
+    <string name="pd_set_native_workshop">Workshop in the app\'s look</string>
+    <string name="pd_set_native_workshop_meta">Off: Steam\'s own Workshop page</string>
     <string name="pd_ws_title">Steam Workshop</string>
     <string name="pd_ws_hint">Tap download on a mod to add it</string>
     <string name="pd_ws_add">Add to download</string>
