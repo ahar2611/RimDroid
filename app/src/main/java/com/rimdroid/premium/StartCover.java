@@ -56,7 +56,7 @@ public final class StartCover implements Choreographer.FrameCallback {
     private final FrameLayout cover;
     /** Black over the cover while the screen turns to landscape; lifts once it has turned. */
     private final View veil;
-    private long wideSinceMs;
+    private long wideSinceMs, fullSinceMs;
     private boolean veilLifting;
     private final TextView stepText;
     private final View[] dots = new View[4];
@@ -244,9 +244,16 @@ public final class StartCover implements Choreographer.FrameCallback {
             t = 0.08f + 0.89f * ease(g);
         }
 
-        boolean done, quick = false;
+        boolean done, quick = false, fallback = false;
         if (settled && bridge >= 4) {
             done = (flags & FLAG_START_DONE) != 0;
+            // Never hold the picture over a game that is ready: if the mod says 100% but its
+            // "done" doesn't come, or the start runs far past the usual time, go anyway.
+            boolean full = bridge >= 5 && ((flags >>> 16) & 0x7F) >= 100;
+            if (!full) fullSinceMs = 0;
+            else if (fullSinceMs == 0) fullSinceMs = now;
+            long usual = Math.max(0, lastDoneMs - lastInitMs);
+            if (!done && ((full && now - fullSinceMs > 2500) || now - modUpMs > Math.max(45_000, usual * 3))) done = fallback = true;
         } else if (modUp && !settled) {
             // The mod's version isn't known yet; its early START_COVER only means "leave" for old mods.
             done = false;
@@ -264,7 +271,7 @@ public final class StartCover implements Choreographer.FrameCallback {
         target = Math.max(target, Math.min(done ? 1f : 0.99f, t));
 
         boolean timedOut = now - shownMs > TIMEOUT_MS;
-        if ((done && !gatePending) || timedOut) leave(quick, done && !timedOut, now);
+        if ((done && !gatePending) || timedOut) leave(quick, done && !timedOut && !fallback, now);
     }
 
     private static float ease(float x) {
