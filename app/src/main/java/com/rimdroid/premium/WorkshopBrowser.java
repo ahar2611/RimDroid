@@ -1415,6 +1415,9 @@ public class WorkshopBrowser extends AppCompatActivity implements WorkshopDownlo
     }
 
     private void closeDetail() {
+        // Opened straight on this mod (from the Mods page): back goes back there, not into the list.
+        long asked = getIntent().getLongExtra(EXTRA_ITEM, -1);
+        if (asked > 0 && detailItem != null && detailItem.id == asked) { finish(); return; }
         View d = detail;
         detail = null;
         detailItem = null;

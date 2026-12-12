@@ -348,8 +348,9 @@ final class Sheet {
             lp.dimAmount = blur ? 0.30f : 0.55f;
             lp.windowAnimations = R.style.PdSheetDim;
             if (blur) {
-                blurPage(dp(24));
-                d.setOnDismissListener(x -> blurPage(0));
+                // Counted, so a sheet opened from another sheet keeps the blur when the first one closes.
+                holdBlur(1);
+                d.setOnDismissListener(x -> holdBlur(-1));
             }
             card.overBlur(blur);
             w.setAttributes(lp);
@@ -367,6 +368,16 @@ final class Sheet {
         } else {
             d.show();
         }
+    }
+
+    /** One more (or one fewer) open sheet over our page: blurred while any is open. */
+    private void holdBlur(int delta) {
+        View page = a.findViewById(android.R.id.content);
+        if (page == null) return;
+        Object n = page.getTag(R.id.pd_sheet_blur_count);
+        int open = Math.max(0, (n instanceof Integer ? (Integer) n : 0) + delta);
+        page.setTag(R.id.pd_sheet_blur_count, open);
+        blurPage(open > 0 ? dp(24) : 0);
     }
 
     /** Eases the blur on our page (the activity's content) to {@code radius} px; 0 takes it off. */
