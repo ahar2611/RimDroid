@@ -91,7 +91,7 @@ public class ColonyWidget extends AppWidgetProvider {
             meta = c.getString(R.string.pd_wg_no_save);
         } else {
             name = m.colonyName != null ? m.colonyName : c.getString(R.string.pd_sc_continue);
-            meta = meta(m, kind.wide());
+            meta = meta(c, m, kind.wide());
         }
         v.setTextViewText(R.id.pd_w_name, name);
         v.setTextViewText(R.id.pd_w_meta, meta);
@@ -118,12 +118,12 @@ public class ColonyWidget extends AppWidgetProvider {
     }
 
     /** "Day 3" on the small one; "Day 3 · 4 colonists" on the wide one; else when it was saved. */
-    private static String meta(HomeModel m, boolean wide) {
+    private static String meta(Context c, HomeModel m, boolean wide) {
         StringBuilder sb = new StringBuilder();
         if (m.day != null) sb.append(m.day);
         if (wide && m.colonists != null) {
             if (sb.length() > 0) sb.append("  ·  ");
-            sb.append(m.colonists);
+            sb.append(HomeModel.colonistsText(c, m.colonists));
         }
         if (sb.length() == 0 && !wide && m.savedAt > 0) sb.append(HomeModel.ago(m.savedAt, System.currentTimeMillis()));
         return sb.toString();

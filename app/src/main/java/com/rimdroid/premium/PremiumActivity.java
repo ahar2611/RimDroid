@@ -479,7 +479,7 @@ public class PremiumActivity extends AppCompatActivity {
             title.setText(m.colonyName);
             StringBuilder sb = new StringBuilder();
             if (m.day != null) sb.append(m.day);
-            if (m.colonists != null) sep(sb).append(m.colonists);
+            if (m.colonists != null) sep(sb).append(HomeModel.colonistsText(this, m.colonists));
             if (m.biome != null) sep(sb).append(m.biome);
             if (sb.length() == 0) sb.append(HomeModel.ago(m.savedAt, System.currentTimeMillis()));
             meta.setText(sb);

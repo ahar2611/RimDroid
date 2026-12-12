@@ -31,6 +31,15 @@ public final class HomeModel {
     /** Optional details the Mobile UI mod writes on save / exit (launcher/last-session.properties). */
     public String day;
     public String colonists;
+
+    /** The mod writes the colonist count as a bare number ("3"); shown as "3 colonists". */
+    static String colonistsText(android.content.Context c, String raw) {
+        if (raw == null) return null;
+        String t = raw.trim();
+        if (!t.matches("\\d{1,5}")) return t;
+        int n = Integer.parseInt(t);
+        return c.getResources().getQuantityString(com.rimdroid.R.plurals.pd_c_colonists, n, n);
+    }
     public String biome;
     /** The colony snapshot the mod writes when the player leaves the game; null until the first one. */
     public File snapshot;
